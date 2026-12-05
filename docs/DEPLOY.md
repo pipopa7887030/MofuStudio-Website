@@ -16,3 +16,7 @@
 2. 設定 Git 提交者資訊。於終端機執行 `git config --global user.name "你的名稱"` 和 `git config --global user.email "你的 GitHub 提交信箱"`。可使用 GitHub 提供的 noreply 信箱。
 3. 第一次部署原始碼之後，開啟私人管理工具的「網站設定」，確認儲存庫與發布分支，儲存後「讀取 GitHub 目前網站」建立遠端基準。
 4. 工具的「正式發布」只推送受管理的公開資料與引用圖像，Pages 的建置結果在 GitHub Actions 中檢視。分支保護限制直接推送時，請由儲存庫管理者依既有流程處理。管理工具維持本機修改和備份。
+
+## 角色圖鑑版面驗收
+
+使用 Playwright 與已安裝的 Chromium，在官網目錄執行 `CHROMIUM_EXECUTABLE=/usr/bin/chromium node scripts/gallery-layout-check.mjs <截圖目錄>`。腳本在暫存工作目錄建立測試資料並以專案子路徑開啟網站，核對六種角色數量、四種欄數以及頁面捲動。Manager 完整預覽讀取相同的網站來源，驗收時將「官網原始碼絕對路徑」指向本次相容版本。

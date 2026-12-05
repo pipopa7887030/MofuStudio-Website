@@ -85,7 +85,15 @@ body[data-page=brand] #main { padding-top: 29px; padding-bottom: 48px; }
 .hero-copy .actions { margin-top: 24px; }
 .link-art { width: 100%; height: auto; aspect-ratio: 1312 / 1199; max-height: 430px; object-fit: contain; color: #72567e; background: radial-gradient(ellipse,#f8e9f3 8%,#e7d6f255 48%,transparent 70%); }
 img.link-art { background: none; }
-.feature-grid, .character-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+.feature-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+.character-grid {
+  --gallery-columns: 4;
+  display: grid;
+  grid-template-columns: repeat(var(--gallery-columns), minmax(0, 260px));
+  justify-content: start;
+  gap: 12px;
+}
+@media (max-width: 960px) { .character-grid { --gallery-columns: 3; } }
 .feature-card, .panel, .accordion, .character-card { background: #fffafce8; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 7px 19px #6748800c; }
 .feature-card { display: block; padding: 23px; color: inherit; text-decoration: none; scroll-margin-top: 15px; }
 a.feature-card:hover { border-color: #ac83bf; }
@@ -158,7 +166,7 @@ body[data-page=kiki] #header, body[data-page=kiki] #footer { background: #34234b
   .link-hero { grid-template-columns: 1fr; min-height: auto; gap: 14px; }
   .link-art { max-height: 305px; }
   .feature-grid { grid-template-columns: 1fr; gap: 11px; }
-  .character-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 11px; }
+  .character-grid { --gallery-columns: 2; }
   .entry-cards { gap: 13px; }
   .entry-card { padding: 38px 12px 53px; min-height: 351px; }
   .character-profile { grid-template-columns: minmax(0, 1fr); }
@@ -172,10 +180,10 @@ body[data-page=kiki] #header, body[data-page=kiki] #footer { background: #34234b
   .product-nav { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)); gap: 0 5px; }
   .product-nav a { font-size: calc(var(--text-scale, 1) * .76rem); padding-inline: .12rem; white-space: normal; line-height: 1.25; text-align: center; }
 }
+@media (max-width: 460px) { .character-grid { --gallery-columns: 1; } }
 @media (max-width: 430px) {
   .entry-cards { grid-template-columns: 1fr; grid-auto-rows: 1fr; max-width: 315px; }
   .fields { grid-template-columns: 1fr; }
-  .character-grid { grid-template-columns: 1fr; max-width: 325px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .entry-card { transition: none; } }
