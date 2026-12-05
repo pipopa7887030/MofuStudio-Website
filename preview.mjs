@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const dist = fileURLToPath(new URL('dist/', import.meta.url));
 const prefix = process.env.BASE_PATH?.replace(/^\/*|\/*$/g, '') || '';
 const mount = prefix ? '/' + prefix : '';
-const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.gif':'image/gif'};
+const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.gif':'image/gif','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
 try { await stat(path.join(dist, 'index.html')); } catch { throw new Error('請先執行 npm run build。'); }
 createServer(async (req, res) => {
   try {

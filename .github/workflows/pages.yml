@@ -12,6 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     outputs:
+      font-checksum: ${{ steps.checksums.outputs.font }}
       config-checksum: ${{ steps.checksums.outputs.config }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -20,9 +21,11 @@ jobs:
           node-version: 24
       - run: npm test
       - run: npm run build
-      - name: Record public configuration checksum
+      - name: Record public configuration and font checksums
         id: checksums
-        run: echo "config=$(sha256sum dist/data/site-config.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "config=$(sha256sum dist/data/site-config.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "font=$(sha256sum dist/assets/fonts/JasonHandwriting3.woff2 | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: dist
@@ -39,9 +42,10 @@ jobs:
       - uses: actions/configure-pages@v6.0.0
       - uses: actions/deploy-pages@v5.0.1
         id: deployment
-      - name: Verify published site and artwork
+      - name: Verify published site, artwork, and font
         env:
           PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_FONT: ${{ needs.build.outputs.font-checksum }}
           EXPECTED_CONFIG: ${{ needs.build.outputs.config-checksum }}
         run: |
           set -euo pipefail
@@ -50,6 +54,10 @@ jobs:
           get_page "$base/?revision=$GITHUB_SHA" | grep -F 'MofuStudio'
           get_page "$base/mofulink/?revision=$GITHUB_SHA" | grep -F 'MofuLink'
           get_page "$base/mofukiki/?revision=$GITHUB_SHA" | grep -F 'MofuKiki'
+          font="$RUNNER_TEMP/JasonHandwriting3.woff2"
+          get_page "$base/assets/fonts/JasonHandwriting3.woff2?revision=$GITHUB_SHA" > "$font"
+          printf '%s  %s\n' "$EXPECTED_FONT" "$font" | sha256sum -c -
+          get_page "$base/assets/fonts/OFL.txt" | grep -F 'SIL OPEN FONT LICENSE'
           config="$RUNNER_TEMP/mofu-site-config.json"
           get_page "$base/data/site-config.json?revision=$GITHUB_SHA" > "$config"
           printf '%s  %s\n' "$EXPECTED_CONFIG" "$config" | sha256sum -c -

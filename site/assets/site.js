@@ -86,6 +86,16 @@ async function data(name) {
   return payload;
 }
 const configRequest = data('site-config').catch(() => ({}));
+
+// Choose the face before mounting content. A slow or failed request cannot swap it after paint.
+let fontDeadline;
+const font = await Promise.race([
+  document.fonts.load('16px JasonHandwriting3').catch(() => []),
+  new Promise(resolve => { fontDeadline = setTimeout(() => resolve([]), 6000); })
+]);
+clearTimeout(fontDeadline);
+if (font.length) document.documentElement.classList.add('site-font-ready');
+
 let productLogo;
 function productHome(name, path) {
   productLogo = link(name, url(path), 'product-home');
@@ -141,12 +151,12 @@ function brand() {
     el('p', 'eyebrow', 'A LITTLE WORLD OF COMPANIONS'), el('h1', '', 'MofuStudio'),
     el('p', 'intro', '讓可愛的陪伴，走進你的日常。')));
   const links = [
-    ['mofulink/', 'MofuLink', 'DESKTOP COMPANION', 'Windows 桌寵與日麻 AI 教練，陪你度過日常，也陪你練習每一局。', 'arch-light', config.linkLogo],
-    ['mofukiki/', 'MofuKiki', 'LIVE2D COMPANION', '正在開發的 Live2D 桌面陪伴計畫，讓每一次相遇多一點生命力。', 'arch-dark', config.kikiLogo]
+    ['mofulink/', 'MofuLink', 'DESKTOP COMPANION', 'Windows 桌寵與日麻 AI 教練，陪你度過日常，也陪你練習每一局。', 'entry-card-light', config.linkLogo],
+    ['mofukiki/', 'MofuKiki', 'LIVE2D COMPANION', '正在開發的 Live2D 桌面陪伴計畫，讓每一次相遇多一點生命力。', 'entry-card-dark', config.kikiLogo]
   ];
-  main.append(el('div', 'arches', ...links.map(([path, name, kicker, description, style, logo]) =>
-    el('article', `arch ${style}`, picture(logo, `${name} LOGO`, 'product-logo', [1254, 1254]), el('p', 'eyebrow', kicker),
-      el('h2', '', name), el('p', 'arch-copy', description), link('探索世界', url(path), 'button')))));
+  main.append(el('div', 'entry-cards', ...links.map(([path, name, kicker, description, style, logo]) =>
+    el('article', `entry-card ${style}`, picture(logo, `${name} LOGO`, 'product-logo', [1254, 1254]), el('p', 'eyebrow', kicker),
+      el('h2', '', name), el('p', 'entry-card-copy', description), link('探索世界', url(path), 'button')))));
 }
 function linkHome() {
   main.append(el('section', 'link-hero',
@@ -224,7 +234,7 @@ async function characterDetail() {
   }
 
   const fields = [['種族', role.species], ['角色定位', role.rolePosition], ['性格', role.personality]];
-  const metadata = [role.version && `版本 ${role.version}`, role.fileSize && readableBytes(role.fileSize)].filter(Boolean).join(' · ');
+  const metadata = [role.version && `版本 ${role.version}`, role.fileSize && readableBytes(role.fileSize)].filter(Boolean).join(' • ');
   const details = el('div', 'profile-content',
     el('h1', '', role.name),
     el('p', 'profile-english', role.englishName?.trim() || '英文名稱待提供'),
@@ -290,7 +300,7 @@ async function studio() {
     el('div', 'fields', ...fields.map(([, , label]) => label)), el('label', '', '指令預覽', preview),
     el('div', 'actions', copy, external('開啟 ChatGPT', 'https://chatgpt.com/', 'button ghost'), feedback)));
   main.append(el('section', 'panel', el('h2', '', toolkit.name),
-    el('p', 'muted', [toolkit.version && `版本 ${toolkit.version}`, toolkit.date && `更新日期 ${toolkit.date}`].filter(Boolean).join(' · ')),
+    el('p', 'muted', [toolkit.version && `版本 ${toolkit.version}`, toolkit.date && `更新日期 ${toolkit.date}`].filter(Boolean).join(' • ')),
     el('p', '', toolkit.description), external('Google Drive 下載', drive(toolkit.downloadUrl), 'button')));
 }
 async function guide() {
@@ -309,7 +319,7 @@ async function changelog() {
     const groups = [['新增功能', release.added], ['功能改善', release.improved], ['錯誤修正', release.fixed]];
     const sections = groups.filter(([, list]) => list.length).map(([heading, list]) =>
       el('section', '', el('h3', '', heading), el('ul', '', ...list.map(text => el('li', '', text)))));
-    main.append(accordion(el('span', 'release-head', el('strong', '', `${release.version} · ${release.title}`),
+    main.append(accordion(el('span', 'release-head', el('strong', '', `${release.version} • ${release.title}`),
       el('time', 'muted', release.date)), sections, index === 0));
   }
 }

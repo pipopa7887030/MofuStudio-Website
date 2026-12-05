@@ -37,6 +37,7 @@ async function open(page, path, heading) {
   assert.equal((await page.goto(base+path)).status(),200);
   await page.getByRole('heading',{name:heading, exact:true}).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,path);
+  assert.equal(await page.locator('h1').evaluate(node => getComputedStyle(node).fontFamily.split(',')[0]),'JasonHandwriting3',path);
 }
 async function equalGeometry(page, selectors) {
   const values = await Promise.all(selectors.map(selector => page.locator(selector).boundingBox()));
@@ -67,10 +68,29 @@ try {
     await open(page,path,heading);
     await page.screenshot({path:join(images,file+'.png'), fullPage:true, animations:'disabled'});
   }
-  await open(page,'','MofuStudio');
-  for (const child of ['', ' .product-logo', ' .eyebrow', ' h2', ' .arch-copy', ' .button']) {
-    await equalGeometry(page,['.arch-light'+child,'.arch-dark'+child]);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  async function checkRenderedFont(selector) {
+    const { root: document } = await cdp.send('DOM.getDocument');
+    const { nodeId } = await cdp.send('DOM.querySelector',{nodeId:document.nodeId,selector});
+    const { fonts } = await cdp.send('CSS.getPlatformFontsForNode',{nodeId});
+    assert.ok(fonts.length > 0 && fonts.every(font => font.isCustomFont && font.postScriptName === 'JasonHandwriting3'),JSON.stringify(fonts));
   }
+  await open(page,'','MofuStudio');
+  await checkRenderedFont('h1');
+  await checkRenderedFont('.entry-card-copy');
+  for (const child of ['', ' .product-logo', ' .eyebrow', ' h2', ' .entry-card-copy', ' .button']) {
+    await equalGeometry(page,['.entry-card-light'+child,'.entry-card-dark'+child]);
+  }
+  const firstCard = page.locator('.entry-card-light');
+  assert.equal(await firstCard.evaluate(node => getComputedStyle(node).borderTopLeftRadius),'24px');
+  assert.equal(await firstCard.evaluate(node => getComputedStyle(node,'::before').borderTopWidth),'1px');
+  const cardBefore = await firstCard.boundingBox();
+  const shadowBefore = await firstCard.evaluate(node => getComputedStyle(node).boxShadow);
+  await firstCard.hover();
+  await page.waitForFunction(before => getComputedStyle(document.querySelector('.entry-card-light')).boxShadow !== before,shadowBefore);
+  assert.deepEqual(await firstCard.boundingBox(),cardBefore);
   const dc = await page.locator('.brand-logo').getAttribute('src');
   assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),dc);
   assert.deepEqual(await page.locator('.community-icon').evaluateAll(icons => [...new Set(icons.map(icon => icon.src))]),[dc]);
@@ -100,6 +120,8 @@ try {
   }
   await page.getByLabel('角色名稱').fill('測試角色');
   const copied = await prompt.inputValue();
+  assert.equal(await prompt.evaluate(node => getComputedStyle(node).fontFamily.split(',')[0]),'JasonHandwriting3');
+  await checkRenderedFont('.panel .actions button');
   assert.match(copied,/測試角色/);
   await page.getByRole('button',{name:'一鍵複製'}).click();
   await page.getByRole('status').getByText('已複製指令。').waitFor();
@@ -134,6 +156,24 @@ try {
       previous = boxes;
     }
   }
+  const fontReady = Promise.withResolvers();
+  const fontRequested = Promise.withResolvers();
+  await page.route('**/assets/fonts/JasonHandwriting3.woff2',async route => {
+    fontRequested.resolve();
+    await fontReady.promise;
+    await route.continue();
+  });
+  await page.goto(base+'mofulink/',{waitUntil:'commit'});
+  await fontRequested.promise;
+  await page.locator('link[rel=stylesheet]').evaluate(node => { if (!node.sheet) return new Promise(resolve => node.addEventListener('load',resolve,{once:true})); });
+  const reservedHeader = await page.locator('#header').boundingBox();
+  assert.equal(await page.locator('.product-nav').count(),0);
+  fontReady.resolve();
+  await page.getByRole('heading',{name:'MofuLink',exact:true}).waitFor();
+  await checkRenderedFont('h1');
+  assert.deepEqual(await page.locator('#header').boundingBox(),reservedHeader);
+  await page.unroute('**/assets/fonts/JasonHandwriting3.woff2');
+
   const pendingConfig = Promise.withResolvers();
   await page.route('**/data/site-config.json', async route => {await pendingConfig.promise; await route.continue();});
   await page.goto(base+'mofulink/',{waitUntil:'commit'});
@@ -148,6 +188,12 @@ try {
   await page.unroute('**/data/site-config.json');
   await page.setViewportSize({width:390,height:900});
   await open(page,'','MofuStudio');
+  const mobileCards = await page.locator('.entry-card').evaluateAll(cards => cards.map(card => {
+    const {left,top,width,height} = card.getBoundingClientRect();
+    const offsets = [...card.children].map(node => node.getBoundingClientRect().top-top);
+    return {left,width,height,offsets};
+  }));
+  assert.deepEqual(mobileCards[0],mobileCards[1]);
   await page.screenshot({path:join(images,'09-brand-mobile.png'),fullPage:true,animations:'disabled'});
   await stop();
 
@@ -190,6 +236,8 @@ try {
   await page.getByRole('heading',{name:'驗收角色乙'}).waitFor();
   assert.equal(await page.getByRole('link',{name:'下載角色 ZIP'}).getAttribute('href'),'https://drive.google.com/file/d/TEST_ID_ONLY/view');
   await page.getByText('Fixture B',{exact:true}).waitFor();
+  await checkRenderedFont('.profile-english');
+  await checkRenderedFont('.detail-download .muted');
   await page.getByText('驗收夥伴',{exact:true}).waitFor();
   await page.getByText('溫柔',{exact:true}).waitFor();
   assert.equal(await page.locator('.profile-description').textContent(),longRole.description);
@@ -236,11 +284,11 @@ try {
   const publicData = await (await page.request.get(base+'data/characters.json')).json();
   assert.equal(publicData.characters.some(role => role.id === 'test-hidden'),false);
   await open(page,'mofulink/changelog/','版本更新');
-  assert.equal(await page.locator('details[open] summary strong').textContent(),'2.0.0 · 最新測試');
-  await page.getByText('1.0.0 · 歷史測試').click();
+  assert.equal(await page.locator('details[open] summary strong').textContent(),'2.0.0 • 最新測試');
+  await page.getByText('1.0.0 • 歷史測試').click();
   assert.equal(await page.locator('details[open]').count(),2);
   assert.deepEqual(failures,[]);
-  console.log('PASS: website routes, 4 viewport sizes, stable navigation, approved artwork, arch alignment, responsive role profiles, subpath, search, download and zoom, prompts and accordions.');
+  console.log('PASS: website routes, 4 viewport sizes, stable navigation, approved artwork, card alignment, self-hosted font, responsive role profiles, subpath, search, download and zoom, prompts and accordions.');
 } finally {
   await browser?.close();
   await stop();
