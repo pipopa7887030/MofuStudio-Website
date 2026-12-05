@@ -14,6 +14,7 @@ jobs:
     outputs:
       font-checksums: ${{ steps.checksums.outputs.fonts }}
       config-checksum: ${{ steps.checksums.outputs.config }}
+      stylesheet-checksum: ${{ steps.checksums.outputs.stylesheet }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
@@ -25,6 +26,7 @@ jobs:
         id: checksums
         run: |
           echo "config=$(sha256sum dist/data/site-config.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "stylesheet=$(sha256sum dist/assets/style.css | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
           printf 'fonts=%s\n' "$(cd dist/assets/fonts && sha256sum -- *.woff2 *.txt | jq -Rsc 'split("\n") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
@@ -47,13 +49,17 @@ jobs:
           PAGES_URL: ${{ steps.deployment.outputs.page_url }}
           EXPECTED_FONTS: ${{ needs.build.outputs.font-checksums }}
           EXPECTED_CONFIG: ${{ needs.build.outputs.config-checksum }}
+          EXPECTED_STYLESHEET: ${{ needs.build.outputs.stylesheet-checksum }}
         run: |
           set -euo pipefail
           base="${PAGES_URL%/}"
           get_page() { curl --fail --silent --show-error --retry 7 --retry-all-errors --retry-delay 4 --max-time 12 "$1"; }
           get_page "$base/?revision=$GITHUB_SHA" | grep -F 'MofuStudio'
           get_page "$base/mofulink/?revision=$GITHUB_SHA" | grep -F 'MofuLink'
+          get_page "$base/mofulink/characters/?revision=$GITHUB_SHA" | grep -F 'data-page="characters"'
           get_page "$base/mofukiki/?revision=$GITHUB_SHA" | grep -F 'MofuKiki'
+          get_page "$base/assets/style.css?revision=$GITHUB_SHA" > "$RUNNER_TEMP/mofu-style.css"
+          printf '%s  %s\n' "$EXPECTED_STYLESHEET" "$RUNNER_TEMP/mofu-style.css" | sha256sum -c -
           jq -r '.[]' <<< "$EXPECTED_FONTS" > "$RUNNER_TEMP/mofu-fonts"
           while read -r checksum asset; do
             get_page "$base/assets/fonts/$asset?revision=$GITHUB_SHA" > "$RUNNER_TEMP/$asset"

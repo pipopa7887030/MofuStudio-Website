@@ -67,8 +67,8 @@ try {
       }));
       const near=(a,b)=>assert.ok(Math.abs(a-b)<1,JSON.stringify({width,count,a,b}));
       reference ??= boxes[0].card;
-      assert.ok(reference.width <= 260.01);
-      if (width === 1440) near(reference.width,260);
+      assert.ok(reference.width <= 288.01);
+      if (width === 1440 || width === 390) near(reference.width,288);
       for(const [index,box] of boxes.entries()){
         near(box.card.width,reference.width);
         near(box.card.height,reference.height);
@@ -79,9 +79,12 @@ try {
         assert.equal(box.fit,'contain');
         near(box.name.y-box.card.y,boxes[0].name.y-boxes[0].card.y);
         near(box.species.y-box.card.y,boxes[0].species.y-boxes[0].card.y);
+        near(box.species.top-box.name.bottom,5);
         near(box.buttons[0].width,box.buttons[1].width);
         near(box.buttons[0].height,box.buttons[1].height);
         near(box.buttons[0].top,box.buttons[1].top);
+        near(box.buttons[1].left-box.buttons[0].right,8);
+        near(box.buttons[0].top-box.species.bottom,5);
         near(box.buttons[0].top-box.card.top,boxes[0].buttons[0].top-boxes[0].card.top);
       }
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
