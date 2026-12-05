@@ -1,0 +1,33 @@
+# 網站資料規格
+
+所有資料採 UTF-8 JSON，根層含 `schemaVersion: 1`。執行 `npm run build` 會驗證結構、路徑、日期、下載連結與圖片；成品僅包含已發布角色、已發布版本與它們引用的圖片。未知的結構版本及額外欄位視為輸入錯誤。新增不相容欄位時應先更新網站、管理工具及遷移程式，並保留舊資料的讀取測試。現有 v1 欄位的語意及 ID 應保留。
+
+| 資料檔 | 欄位 |
+| --- | --- |
+| `site-config.json` | `siteUrl` 為公開 HTTPS 網址，可含專案子路徑。 `discordUrl` 為官方 Discord 邀請。圖片欄位為 `studioLogo`、`linkLogo`、`kikiLogo`、`linkHero`。 |
+| `characters.json` | `characters` 為角色物件陣列。 |
+| `changelog.json` | `releases` 為發布紀錄陣列。 |
+| `downloads.json` | `toolkit` 包含 `name`、`version`、`date`、`description`、`downloadUrl`。 |
+| `guide.json` | `sections` 為有序陣列，各項有 `title` 和 `paragraphs` 字串陣列。 |
+
+## 角色
+
+| 欄位 | 意義 |
+| --- | --- |
+| `id` | 穩定且唯一，格式為 `[a-z0-9][a-z0-9_-]{0,63}`。角色詳情使用此 ID。角色 ZIP 同 ID 更新沿用。缺少明確 ID 的舊包由管理工具依舊識別名稱產生穩定網站 ID，小紫音沿用 `shion`。 |
+| `name`、`species`、`description` | 名稱、種族與簡介。名稱必填，其他可用空字串。 |
+| `color` | 六位十六進位主題色，例如 `#b08cc8`。 |
+| `version`、`fileSize` | 角色版本字串和整數位元組數。已發布角色兩欄必填。 |
+| `downloadUrl` | 已發布角色使用的個別 Google Drive ZIP 分享 HTTPS 網址。 |
+| `cover`、`showcase` | 角色封面與展示圖。空字串呈現預留區域。 |
+| `order`、`published` | 非負排序值，升冪排序。同值依 ID 排列。 `published` 為布林值。 |
+
+## 版本與下載
+
+版本紀錄含 `version`、`date`、`title`、`added`、`improved`、`fixed`、`published`。更新內容是字串陣列；版本紀錄依發布日期由新到舊。日期格式採 `YYYY-MM-DD`。工具包下載網址未提供時可留空；提供時須填工具包版本及日期。
+
+下載使用 `https://drive.google.com/file/d/<ID>/view` 或帶單一檔案 ID 的 Drive `/open`、`/uc` 分享格式。公開資料僅適用角色 ZIP 和工具包。資料檢查能驗證網址格式，公開分享權限應用無痕視窗另行確認。公開文字欄位採純文字。
+
+## 圖片
+
+公開路徑為 `media/<原始檔案 SHA-256>.<png|jpg|gif>`。管理工具會檢查實際圖片格式並保留原檔位元組。角色封面使用 3:4 直式，展示圖建議 3:2 橫式。網站以完整比例顯示，不裁切。匯入角色 ZIP 時擷取的 ICON 是私人封面來源，只有明確選作網站封面後才成為公開資源。

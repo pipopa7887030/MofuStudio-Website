@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "sections": [
+    {"title": "取得 MofuLink", "paragraphs": ["請透過官方 Discord 私訊開發者，洽詢 Windows 主程式的取得方式。"]},
+    {"title": "安裝與首次啟動", "paragraphs": ["安裝方式及首次啟動流程以開發者提供的版本說明為準。"]},
+    {"title": "桌寵基本操作", "paragraphs": ["MofuLink 支援桌寵模式、固定立繪模式，以及角色大小與透明度調整。詳細介面操作待官方文件補充。"]},
+    {"title": "角色匯入與管理", "paragraphs": ["使用相容的角色 ZIP 匯入或更新角色。創作包的格式與驗證步驟請參考 Character Studio 工具包。"]},
+    {"title": "日麻 AI 教練", "paragraphs": ["日麻 AI 教練提供三人及四人麻將的出牌建議與攻防分析。操作細節待官方文件補充。"]},
+    {"title": "程式更新與資料備份", "paragraphs": ["更新與備份請依所用版本附帶的官方說明進行。"]},
+    {"title": "常見問題", "paragraphs": ["如需版本相容性、角色匯入或使用協助，請洽官方 Discord 社群。"]}
+  ]
+}

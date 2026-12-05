@@ -1,0 +1,290 @@
+import { MODES, makePrompt } from './prompt.js';
+
+const root = new URL('../', import.meta.url);
+const url = (path = '') => new URL(path, root).href;
+const main = document.querySelector('#main');
+const header = document.querySelector('#header');
+const footer = document.querySelector('#footer');
+const page = document.body.dataset.page;
+const navigation = [
+  ['link', '首頁', 'mofulink/'], ['features', '功能介紹', 'mofulink/features/'],
+  ['characters', '角色圖鑑', 'mofulink/characters/'], ['studio', '角色創作工坊', 'mofulink/studio/'],
+  ['guide', '使用指南', 'mofulink/guide/'], ['changelog', '版本更新', 'mofulink/changelog/']
+];
+const features = [
+  ['companion', '♡', '桌面陪伴', '讓喜歡的角色陪你度過日常。', ['日常互動及豐富表情', '桌寵模式及固定立繪模式', '角色大小及透明度調整', '專屬對話框與文字設定', '個別角色外觀記憶']],
+  ['coach', '◇', '日麻 AI 教練', '在每一巡裡理解更多選擇。', ['即時打法及出牌建議', '進攻與防守分析', '大牌發展及局勢判斷', '三人及四人麻將', '詳細教學及角色互動']],
+  ['creation', '✦', '角色創作', '把自己的故事帶進桌面。', ['自訂角色 ZIP 匯入及更新', '專屬性格及互動台詞', '自訂基本表情及特殊立繪', '個人化對話框', 'Character Studio 創作工具']]
+];
+
+function el(tag, className, ...children) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.append(...children.filter(child => child != null));
+  return element;
+}
+function link(text, address, className = '') {
+  const a = el('a', className, text);
+  a.href = address;
+  return a;
+}
+function external(text, address, className) {
+  if (!address) {
+    const pending = el('span', className, text, el('small', '', '待提供'));
+    pending.setAttribute('aria-disabled', 'true');
+    return pending;
+  }
+  const a = link(text, address, className);
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  return a;
+}
+function safeHttps(value, allowedHost) {
+  if (!value) return '';
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'https:' && !parsed.username && !parsed.password &&
+        (!allowedHost || allowedHost.includes(parsed.hostname))) return parsed.href;
+  } catch {}
+  return '';
+}
+function drive(value) {
+  const href = safeHttps(value, ['drive.google.com']);
+  if (!href) return '';
+  const parsed = new URL(href);
+  const isFile = /^\/file\/d\/[\w-]+(?:\/view|\/preview)?\/?$/.test(parsed.pathname);
+  const isDirect = ['/open', '/uc'].includes(parsed.pathname) && /^[\w-]+$/.test(parsed.searchParams.get('id') ?? '');
+  return !parsed.port && (isFile || isDirect) ? href : '';
+}
+function picture(file, label, className) {
+  if (/^media\/[a-f0-9]{64}\.(png|jpg|gif)$/.test(file ?? '')) {
+    const image = el('img', className);
+    image.alt = label;
+    image.src = url(file);
+    return image;
+  }
+  const placeholder = el('div', `${className} placeholder`, el('span', 'placeholder-mark', '✧'), el('span', '', label));
+  return placeholder;
+}
+function title(kicker, heading, description) {
+  return el('div', 'page-title', el('p', 'eyebrow', kicker), el('h1', '', heading),
+    description && el('p', 'intro', description));
+}
+function accordion(heading, children, open) {
+  const item = el('details', 'accordion', el('summary', '', heading), el('div', 'accordion-body', ...children));
+  item.open = open;
+  return item;
+}
+async function data(name) {
+  const response = await fetch(url(`data/${name}.json`));
+  if (!response.ok) throw new Error(`無法載入 ${name}`);
+  const payload = await response.json();
+  if (payload.schemaVersion !== 1) throw new Error('網站資料版本不相容');
+  return payload;
+}
+const config = await data('site-config').catch(() => ({}));
+const discord = safeHttps(config.discordUrl, ['discord.gg', 'discord.com', 'www.discord.com']);
+const canonical = safeHttps(config.siteUrl);
+if (canonical) {
+  const target = document.createElement('link');
+  target.rel = 'canonical';
+  const relativePath = location.pathname.slice(root.pathname.length).replace(/index\.html$/, '');
+  target.href = new URL(relativePath, canonical.replace(/\/$/, '') + '/').href;
+  document.head.append(target);
+}
+const community = (label = 'Discord 官方社群', style = 'button ghost') => external(label, discord, style);
+
+if (page === 'brand') {
+  header.append(el('div', 'brand-top', link('MofuStudio', url(), 'wordmark'), community('Discord 社群', 'top-link')));
+} else if (page === 'kiki') {
+  header.append(el('div', 'brand-top', link('← 返回 MofuStudio', url(), 'wordmark')));
+} else {
+  const nav = el('nav', 'product-nav', ...navigation.map(([id, title, path]) => {
+    const anchor = link(title, url(path));
+    if (id === page || id === 'characters' && page === 'character') anchor.setAttribute('aria-current', 'page');
+    return anchor;
+  }));
+  nav.setAttribute('aria-label', 'MofuLink');
+  header.append(el('div', 'nav-shell', link('MofuStudio', url(), 'wordmark'), nav));
+}
+footer.append(el('div', 'footer-inner', link('MofuStudio', url(), 'wordmark'), community('Discord 官方社群', 'top-link')));
+
+function brand() {
+  main.append(el('section', 'brand-intro', picture(config.studioLogo, 'MofuStudio LOGO', 'brand-logo'),
+    el('p', 'eyebrow', 'A LITTLE WORLD OF COMPANIONS'), el('h1', '', 'MofuStudio'),
+    el('p', 'intro', '讓可愛的陪伴，走進你的日常。')));
+  const links = [
+    ['mofulink/', 'MofuLink', 'DESKTOP COMPANION', 'Windows 桌寵與日麻 AI 教練，陪你度過日常，也陪你練習每一局。', 'arch-light', config.linkLogo],
+    ['mofukiki/', 'MofuKiki', 'LIVE2D COMPANION', '正在開發的 Live2D 桌面陪伴計畫，讓每一次相遇多一點生命力。', 'arch-dark', config.kikiLogo]
+  ];
+  main.append(el('div', 'arches', ...links.map(([path, name, kicker, description, style, logo]) =>
+    el('article', `arch ${style}`, picture(logo, `${name} LOGO`, 'product-logo'), el('p', 'eyebrow', kicker),
+      el('h2', '', name), el('p', 'arch-copy', description), link('探索世界', url(path), 'button')))));
+}
+function linkHome() {
+  main.append(el('section', 'link-hero',
+    el('div', 'hero-copy', el('p', 'eyebrow', 'YOUR LITTLE COMPANION'), el('h1', '', 'MofuLink'),
+      el('p', 'lead', '讓每一天，都有可愛的陪伴。'),
+      el('p', 'intro', '把喜歡的夥伴帶到 Windows 桌面，或和角色一起練習三人與四人日麻。'),
+      el('div', 'actions', link('探索角色', url('mofulink/characters/'), 'button'), community('加入社群'))),
+    picture(config.linkHero, '小紫音半身立繪', 'link-art')));
+  main.append(el('section', 'feature-grid', ...features.map(([id, icon, name, description]) =>
+    link(el('div', '', el('span', 'feature-icon', icon), el('h2', '', name), el('p', '', description)),
+      url(`mofulink/features/#${id}`), 'feature-card'))));
+}
+function featurePage() {
+  main.append(title('MOFULINK FEATURES', '功能介紹'), el('div', 'feature-grid', ...features.map(([id, icon, heading, , items]) => {
+    const card = el('article', 'feature-card', el('span', 'feature-icon', icon), el('h2', '', heading),
+      el('ul', '', ...items.map(item => el('li', '', item))));
+    card.id = id;
+    return card;
+  })));
+  if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+}
+const characterPath = id => url(`mofulink/characters/${encodeURIComponent(id)}/`);
+const downloadRole = role => external('下載角色 ZIP', drive(role.downloadUrl), 'button ghost small');
+async function characterPage() {
+  const { characters } = await data('characters');
+  const roles = characters.filter(role => role.published).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  const search = el('input', '');
+  search.type = 'search';
+  search.placeholder = '搜尋角色名稱或種族';
+  const label = el('label', 'search-label', el('span', '', '搜尋角色'), search);
+  const results = el('div', 'character-grid');
+  const status = el('p', 'muted');
+  status.setAttribute('aria-live', 'polite');
+  function render() {
+    const needle = search.value.trim().normalize('NFKC').toLocaleLowerCase('zh-Hant');
+    const matches = roles.filter(role => [role.name, role.species].some(value =>
+      value.normalize('NFKC').toLocaleLowerCase('zh-Hant').includes(needle)));
+    status.textContent = roles.length ? (matches.length ? `${matches.length} 位角色` : '找不到符合的角色。') : '官方角色準備中。';
+    results.replaceChildren(...matches.map(role => {
+      const card = el('article', 'character-card', picture(role.cover, `${role.name}角色封面`, 'character-cover'),
+        el('div', 'card-body', el('h2', '', role.name), el('p', 'muted', role.species),
+          el('div', 'actions', link('角色介紹', characterPath(role.id), 'button small'), downloadRole(role))));
+      if (/^#[0-9a-f]{6}$/i.test(role.color)) card.style.setProperty('--role-color', role.color);
+      return card;
+    }));
+  }
+  search.addEventListener('input', render);
+  main.append(title('CHARACTER COLLECTION', '角色圖鑑'), label, status, results);
+  render();
+}
+async function characterDetail() {
+  const { characters } = await data('characters');
+  const id = decodeURIComponent(location.pathname.replace(/\/(?:index\.html)?$/, '').split('/').at(-1));
+  const role = characters.find(item => item.published && item.id === id);
+  const back = link('← 返回角色圖鑑', url('mofulink/characters/'), 'back');
+  if (!role) {
+    main.append(back, title('CHARACTER COLLECTION', '找不到角色'));
+    return;
+  }
+  document.title = `${role.name}｜MofuLink`;
+  const art = picture(role.showcase, `${role.name}角色介紹展示圖`, 'showcase');
+  let artArea = art;
+  if (art instanceof HTMLImageElement) {
+    const zoom = el('button', 'zoom', art, el('span', 'zoom-label', '放大鑑賞'));
+    zoom.type = 'button';
+    const close = el('button', 'button ghost', '關閉');
+    close.type = 'button';
+    const dialog = el('dialog', 'image-modal', close, picture(role.showcase, art.alt, 'full-image'));
+    dialog.setAttribute('aria-label', art.alt);
+    zoom.addEventListener('click', () => dialog.showModal());
+    close.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    artArea = el('div', '', zoom, dialog);
+  }
+  const metadata = [role.version && `版本 ${role.version}`, role.fileSize && readableBytes(role.fileSize)].filter(Boolean).join(' · ');
+  main.append(back, title(role.species, role.name, role.description), artArea,
+    el('div', 'detail-download', el('span', '', metadata), downloadRole(role)));
+}
+function readableBytes(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  return bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KiB` : `${(bytes / 1048576).toFixed(1)} MiB`;
+}
+async function studio() {
+  const { toolkit } = await data('downloads');
+  const steps = [
+    '準備 Character Studio 工具包。首次使用請到本頁底部下載。',
+    '準備角色圖片，最少只需要一張普通立繪。',
+    '使用下方 GPT 指令產生器。',
+    '上傳工具包與素材至 ChatGPT，再貼上指令。',
+    '下載完成的角色 ZIP 並匯入 MofuLink。'
+  ];
+  main.append(title('CHARACTER STUDIO', '角色創作工坊'),
+    el('section', 'panel', el('h2', '', '簡單五步，完成創作'), el('ol', 'steps', ...steps.map(step => el('li', '', step)))));
+  const mode = el('select', '');
+  for (const [key, [name]] of Object.entries(MODES)) {
+    const option = el('option', '', name);
+    option.value = key;
+    mode.append(option);
+  }
+  const fields = [
+    ['name', '角色名稱'], ['species', '角色種族'], ['personality', '角色性格'], ['voice', '說話風格']
+  ].map(([key, name]) => {
+    const input = el('input', '');
+    input.maxLength = 180;
+    input.placeholder = '選填';
+    return [key, input, el('label', '', name, input)];
+  });
+  const preview = el('textarea', 'prompt');
+  preview.readOnly = true;
+  preview.rows = 11;
+  const refresh = () => { preview.value = makePrompt(mode.value, Object.fromEntries(fields.map(([key, input]) => [key, input.value]))); };
+  mode.addEventListener('change', refresh);
+  fields.forEach(([, input]) => input.addEventListener('input', refresh));
+  refresh();
+  const copy = el('button', 'button', '一鍵複製');
+  const feedback = el('span', 'muted');
+  feedback.setAttribute('role', 'status');
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(preview.value);
+      feedback.textContent = '已複製指令。';
+    } catch {
+      preview.focus();
+      preview.select();
+      feedback.textContent = document.execCommand('copy') ? '已複製指令。' : '已選取指令，可使用鍵盤複製。';
+    }
+  });
+  main.append(el('section', 'panel', el('h2', '', 'GPT 指令產生器'), el('label', '', '製作類型', mode),
+    el('div', 'fields', ...fields.map(([, , label]) => label)), el('label', '', '指令預覽', preview),
+    el('div', 'actions', copy, external('開啟 ChatGPT', 'https://chatgpt.com/', 'button ghost'), feedback)));
+  main.append(el('section', 'panel', el('h2', '', toolkit.name),
+    el('p', 'muted', [toolkit.version && `版本 ${toolkit.version}`, toolkit.date && `更新日期 ${toolkit.date}`].filter(Boolean).join(' · ')),
+    el('p', '', toolkit.description), external('Google Drive 下載', drive(toolkit.downloadUrl), 'button')));
+}
+async function guide() {
+  const { sections } = await data('guide');
+  main.append(title('MOFULINK GUIDE', '使用指南'),
+    ...sections.map((section, index) => accordion(section.title, section.paragraphs.map(text => el('p', '', text)), index === 0)),
+    el('div', 'actions guide-community', community()));
+}
+async function changelog() {
+  const { releases } = await data('changelog');
+  const sorted = [...releases].filter(item => item.published).sort((a, b) => b.date.localeCompare(a.date) ||
+    b.version.localeCompare(a.version, undefined, {numeric: true}));
+  main.append(title('RELEASE NOTES', '版本更新'));
+  if (!sorted.length) main.append(el('p', 'panel muted', '目前沒有已發布的版本紀錄。'));
+  for (const [index, release] of sorted.entries()) {
+    const groups = [['新增功能', release.added], ['功能改善', release.improved], ['錯誤修正', release.fixed]];
+    const sections = groups.filter(([, list]) => list.length).map(([heading, list]) =>
+      el('section', '', el('h3', '', heading), el('ul', '', ...list.map(text => el('li', '', text)))));
+    main.append(accordion(el('span', 'release-head', el('strong', '', `${release.version} · ${release.title}`),
+      el('time', 'muted', release.date)), sections, index === 0));
+  }
+}
+function kiki() {
+  main.append(el('section', 'kiki-hero', el('div', 'moon', el('div', 'moon-light')),
+    picture(config.kikiLogo, 'MofuKiki LOGO', 'kiki-logo'), el('p', 'eyebrow', 'LIVE2D COMPANION'),
+    el('h1', '', 'MofuKiki'), el('p', 'lead', '讓陪伴，擁有更多生命力。'),
+    el('p', 'intro', 'MofuKiki 是獨立的 Live2D 桌面陪伴計畫，正在打造與你一起生活的桌面夥伴。'),
+    el('p', 'development', '開發中・敬請期待'), community()));
+}
+const render = { brand, link: linkHome, features: featurePage, characters: characterPage, character: characterDetail, studio, guide, changelog, kiki };
+try {
+  await render[page]();
+} catch (error) {
+  console.error(error);
+  main.replaceChildren(el('p', 'panel', '暫時無法讀取頁面資料，請重新整理或稍後再試。'));
+}

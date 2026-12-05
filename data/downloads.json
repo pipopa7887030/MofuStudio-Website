@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "toolkit": {
+    "name": "Character Studio 工具包",
+    "version": "",
+    "date": "",
+    "description": "製作 MofuLink 相容角色時，請依照工具包內的角色規格準備素材並驗證角色 ZIP。",
+    "downloadUrl": ""
+  }
+}

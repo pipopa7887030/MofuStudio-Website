@@ -1,0 +1,12 @@
+{
+  "name": "mofustudio-website",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test",
+    "preview": "node preview.mjs"
+  }
+}
