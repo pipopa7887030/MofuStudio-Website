@@ -17,15 +17,30 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
       - run: npm test
       - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: dist
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5.0.1
         id: deployment
+      - name: Verify published site and artwork
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          base="${PAGES_URL%/}"
+          get_page() { curl --fail --silent --show-error --retry 7 --retry-all-errors --retry-delay 4 --max-time 12 "$1"; }
+          get_page "$base/?revision=$GITHUB_SHA" | grep -F 'MofuStudio'
+          get_page "$base/mofulink/?revision=$GITHUB_SHA" | grep -F 'MofuLink'
+          get_page "$base/mofukiki/?revision=$GITHUB_SHA" | grep -F 'MofuKiki'
+          get_page "$base/data/site-config.json?revision=$GITHUB_SHA" | cmp - dist/data/site-config.json
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; const c=JSON.parse(readFileSync("dist/data/site-config.json")); for (const key of ["studioLogo","linkLogo","kikiLogo","linkHero"]) if (c[key]) console.log(c[key]);' > "$RUNNER_TEMP/mofu-artwork"
+          while IFS= read -r image; do
+            get_page "$base/$image" | cmp - "dist/$image"
+          done < "$RUNNER_TEMP/mofu-artwork"

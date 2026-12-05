@@ -12,6 +12,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const images = resolve(process.argv[2] || join(root, 'dist', 'screenshots'));
 const fixturePicture = process.env.MOFU_FIXTURE_IMAGE;
+const legacyPicture = process.env.MOFU_LEGACY_FIXTURE_IMAGE;
 const prefix = '/MofuStudio-Website';
 const temp = await mkdtemp(join(tmpdir(), 'mofu-browser-'));
 const port = Number(process.env.MOFU_WEBSITE_TEST_PORT || 34719);
@@ -36,6 +37,11 @@ async function open(page, path, heading) {
   assert.equal((await page.goto(base+path)).status(),200);
   await page.getByRole('heading',{name:heading, exact:true}).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,path);
+}
+async function equalGeometry(page, selectors) {
+  const values = await Promise.all(selectors.map(selector => page.locator(selector).boundingBox()));
+  assert.ok(values.every(Boolean));
+  for (const key of ['y','width','height']) assert.ok(Math.abs(values[0][key]-values[1][key]) < 1, `${selectors.join(' / ')}: ${key}`);
 }
 async function patch(name, update) {
   const file = join(temp,'data',name+'.json');
@@ -62,6 +68,12 @@ try {
     await page.screenshot({path:join(images,file+'.png'), fullPage:true, animations:'disabled'});
   }
   await open(page,'','MofuStudio');
+  for (const child of ['', ' .product-logo', ' .eyebrow', ' h2', ' .arch-copy', ' .button']) {
+    await equalGeometry(page,['.arch-light'+child,'.arch-dark'+child]);
+  }
+  const dc = await page.locator('.brand-logo').getAttribute('src');
+  assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),dc);
+  assert.deepEqual(await page.locator('.community-icon').evaluateAll(icons => [...new Set(icons.map(icon => icon.src))]),[dc]);
   await page.getByRole('link',{name:'探索世界'}).first().click();
   assert.equal(new URL(page.url()).pathname,prefix+'/mofulink/');
   await page.getByRole('link',{name:'MofuStudio'}).first().click();
@@ -69,6 +81,14 @@ try {
   await page.getByRole('link',{name:'返回 MofuStudio'}).click();
   assert.equal(page.url(),base);
   await open(page,'mofulink/','MofuLink');
+  await page.getByText('不只是桌寵，也是你的日常夥伴。',{exact:true}).waitFor();
+  await page.locator('img.link-art').evaluate(async node => {
+    await node.decode();
+    if (node.naturalWidth !== 1312 || node.naturalHeight !== 1199 || getComputedStyle(node).objectFit !== 'contain') {
+      throw new Error('Hero artwork ratio changed');
+    }
+  });
+  assert.ok(await page.locator('.nav-logo').getAttribute('src'));
   await page.getByRole('link',{name:/日麻 AI 教練/}).click();
   await page.getByRole('heading',{name:'功能介紹'}).waitFor();
   assert.match(page.url(), /#coach$/);
@@ -100,10 +120,33 @@ try {
   assert.equal(await page.locator('details[open]').count(),2);
   await guide.click();
   assert.equal(await page.locator('details[open]').count(),1);
-  for (const width of [768, 390]) {
-    await page.setViewportSize({width,height:900});
-    for (const [path,heading] of routes) await open(page,path,heading);
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({width,height:700});
+    let previous;
+    for (const [path,heading] of routes) {
+      await open(page,path,heading);
+      if (!path.startsWith('mofulink/')) continue;
+      const boxes = await page.locator('.product-nav a').evaluateAll(links => links.map(node => {
+        const {x,y,width,height} = node.getBoundingClientRect();
+        return [x,y,width,height];
+      }));
+      if (previous) assert.deepEqual(boxes,previous,path);
+      previous = boxes;
+    }
   }
+  const pendingConfig = Promise.withResolvers();
+  await page.route('**/data/site-config.json', async route => {await pendingConfig.promise; await route.continue();});
+  await page.goto(base+'mofulink/',{waitUntil:'commit'});
+  const nav = page.getByRole('navigation',{name:'MofuLink',exact:true});
+  await nav.waitFor();
+  const headerBefore = await page.locator('#header').boundingBox();
+  const identityBefore = await page.locator('.product-home').boundingBox();
+  pendingConfig.resolve();
+  await page.locator('.nav-logo').evaluate(node => node.decode());
+  assert.deepEqual(await page.locator('#header').boundingBox(),headerBefore);
+  assert.deepEqual(await page.locator('.product-home').boundingBox(),identityBefore);
+  await page.unroute('**/data/site-config.json');
+  await page.setViewportSize({width:390,height:900});
   await open(page,'','MofuStudio');
   await page.screenshot({path:join(images,'09-brand-mobile.png'),fullPage:true,animations:'disabled'});
   await stop();
@@ -111,18 +154,24 @@ try {
   for (const name of ['site','templates','media','data','build.mjs','schema.mjs','preview.mjs','package.json']) {
     await cp(join(root,name),join(temp,name),{recursive:true});
   }
-  let showcase = '';
-  if (fixturePicture) {
-    const bytes = await readFile(fixturePicture);
-    showcase = 'media/'+createHash('sha256').update(bytes).digest('hex')+'.png';
-    await writeFile(join(temp,showcase),bytes);
+  async function fixtureMedia(path) {
+    if (!path) return '';
+    const bytes = await readFile(path);
+    const ref = 'media/'+createHash('sha256').update(bytes).digest('hex')+'.png';
+    await writeFile(join(temp,ref),bytes);
+    return ref;
   }
+  const cover = await fixtureMedia(fixturePicture);
+  const showcase = await fixtureMedia(legacyPicture);
   const makeRole = (id, name, order, published = true) => ({
     id, name, order, published, species:'樹靈', description:'僅用於瀏覽器驗收。', color:'#ae91c4', version:'1.0.0',
-    fileSize:3000, cover:'', showcase, downloadUrl:'https://drive.google.com/file/d/TEST_ID_ONLY/view'
+    fileSize:3000, cover, showcase, downloadUrl:'https://drive.google.com/file/d/TEST_ID_ONLY/view'
   });
+  const longRole = {...makeRole('test-later','驗收角色乙',2), englishName:'Fixture B',
+    rolePosition:'驗收夥伴', personality:'溫柔', description:'第一段介紹。\n\n'+('長篇介紹。'.repeat(290))};
   await patch('characters', data => {data.characters = [
-    makeRole('test-later','驗收角色乙',2), makeRole('test-hidden','驗收隱藏角色',1,false), makeRole('test-first','驗收角色甲',0)
+    longRole, makeRole('test-hidden','驗收隱藏角色',1,false), makeRole('test-first','驗收角色甲',0),
+    {...makeRole('test-pending','資料待提供角色',3), cover:'', downloadUrl:'', version:'', fileSize:0, species:''}
   ];});
   await patch('changelog', data => {data.releases = [
     {version:'1.0.0',title:'歷史測試',date:'2025-01-01',added:[],improved:[],fixed:['測試'],published:true},
@@ -132,7 +181,7 @@ try {
   await start(temp);
   await page.setViewportSize({width:1440,height:1000});
   await open(page,'mofulink/characters/','角色圖鑑');
-  assert.deepEqual(await page.locator('.character-card h2').allTextContents(),['驗收角色甲','驗收角色乙']);
+  assert.deepEqual(await page.locator('.character-card h2').allTextContents(),['驗收角色甲','驗收角色乙','資料待提供角色']);
   await page.getByRole('searchbox').fill('樹靈');
   assert.equal(await page.locator('.character-card').count(),2);
   await page.getByRole('searchbox').fill('乙');
@@ -140,15 +189,47 @@ try {
   await page.getByRole('link',{name:'角色介紹'}).click();
   await page.getByRole('heading',{name:'驗收角色乙'}).waitFor();
   assert.equal(await page.getByRole('link',{name:'下載角色 ZIP'}).getAttribute('href'),'https://drive.google.com/file/d/TEST_ID_ONLY/view');
-  if (showcase) {
-    const button = page.getByRole('button',{name:/放大鑑賞/});
+  await page.getByText('Fixture B',{exact:true}).waitFor();
+  await page.getByText('驗收夥伴',{exact:true}).waitFor();
+  await page.getByText('溫柔',{exact:true}).waitFor();
+  assert.equal(await page.locator('.profile-description').textContent(),longRole.description);
+  assert.equal(await page.locator('.zoom-label').count(),0);
+  if (cover) {
+    const button = page.getByRole('button',{name:/放大.*角色封面/});
+    assert.ok((await page.locator('.profile-cover').getAttribute('src')).endsWith(cover));
     await button.click();
     await page.getByRole('dialog').waitFor();
     assert.equal(await page.locator('.full-image').evaluate(node => getComputedStyle(node).objectFit),'contain');
     await page.keyboard.press('Escape');
     assert.equal(await page.getByRole('dialog').count(),0);
   }
+  async function checkAligned() {
+    const art = await page.locator('.profile-art').boundingBox();
+    const info = await page.locator('.profile-content').boundingBox();
+    const button = await page.locator('.profile-download').boundingBox();
+    assert.ok(Math.abs(art.width / art.height - .75) < .01);
+    assert.ok(Math.abs(art.y-info.y) < 1);
+    assert.ok(Math.abs(art.y+art.height-button.y-button.height) < 1);
+    return button;
+  }
+  const longButton = await checkAligned();
+  assert.ok(await page.locator('.profile-content').evaluate(node => node.scrollHeight > node.clientHeight));
   await page.screenshot({path:join(images,'10-character-detail-test-data.png'),fullPage:true,animations:'disabled'});
+  const firstPath = 'mofulink/characters/test-first/';
+  await open(page,firstPath,'驗收角色甲');
+  assert.deepEqual(await checkAligned(),longButton);
+  await open(page,'mofulink/characters/test-pending/','資料待提供角色');
+  assert.ok(await page.locator('.profile-download[aria-disabled=true]').isVisible());
+  assert.deepEqual(await checkAligned(),longButton);
+  await page.setViewportSize({width:768,height:900});
+  await open(page,firstPath,'驗收角色甲');
+  await checkAligned();
+  await page.setViewportSize({width:390,height:900});
+  await open(page,'mofulink/characters/test-later/','驗收角色乙');
+  assert.ok(await page.locator('.profile-info').evaluate(node => node.getBoundingClientRect().top >
+    document.querySelector('.profile-art').getBoundingClientRect().bottom));
+  assert.ok(await page.locator('.profile-content').evaluate(node => node.scrollHeight <= node.clientHeight));
+  await page.screenshot({path:join(images,'11-character-detail-mobile-test-data.png'),fullPage:true,animations:'disabled'});
   await page.getByRole('link',{name:'返回角色圖鑑'}).click();
   assert.equal(new URL(page.url()).pathname,prefix+'/mofulink/characters/');
   assert.equal((await page.request.get(base+'mofulink/characters/test-hidden/')).status(),404);
@@ -159,7 +240,7 @@ try {
   await page.getByText('1.0.0 · 歷史測試').click();
   assert.equal(await page.locator('details[open]').count(),2);
   assert.deepEqual(failures,[]);
-  console.log('PASS: all website routes, 3 viewport sizes, subpath, navigation, search, visibility, download destination, image dialog, prompts, clipboard, ChatGPT destination and accordions.');
+  console.log('PASS: website routes, 4 viewport sizes, stable navigation, approved artwork, arch alignment, responsive role profiles, subpath, search, download and zoom, prompts and accordions.');
 } finally {
   await browser?.close();
   await stop();

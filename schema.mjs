@@ -68,20 +68,24 @@ export function validateData({ config, characters, changelog, downloads, guide }
   const ids = new Set();
   for (const [index, role] of array(characters.characters, 'characters').entries()) {
     const name = `characters[${index}]`;
-    object(role, name, ['id','name','species','description','color','version','fileSize','downloadUrl','cover','showcase','order','published']);
+    object(role, name, ['id','name','englishName','species','rolePosition','personality','description','color','version','fileSize','downloadUrl','cover','showcase','order','published']);
     if (typeof role.id !== 'string' || !idPattern.test(role.id) || ids.has(role.id)) fail(name, '角色 ID 無效或重複');
     ids.add(role.id);
     string(role.name, name + '.name', 120, true);
     string(role.species, name + '.species', 120);
+    string(role.englishName ?? '', name + '.englishName', 120);
+    string(role.rolePosition ?? '', name + '.rolePosition', 120);
+    string(role.personality ?? '', name + '.personality', 400);
     string(role.description, name + '.description', 2000);
     if (typeof role.color !== 'string' || !/^#[\da-f]{6}$/i.test(role.color)) fail(name, '需要六位十六進位主題色');
-    version(role.version, name + '.version', role.published);
-    if (!Number.isSafeInteger(role.fileSize) || role.fileSize < 0 || (role.published && !role.fileSize)) fail(name, '檔案大小無效');
+    const hasDownload = role.published && !!role.downloadUrl;
+    version(role.version, name + '.version', hasDownload);
+    if (!Number.isSafeInteger(role.fileSize) || role.fileSize < 0 || (hasDownload && !role.fileSize)) fail(name, '檔案大小無效');
     if (!Number.isSafeInteger(role.order) || role.order < 0) fail(name, '排序無效');
     publication(role.published, name + '.published');
-    drive(role.downloadUrl, name + '.downloadUrl', role.published);
+    drive(role.downloadUrl, name + '.downloadUrl');
     media(role.cover, name + '.cover', refs);
-    media(role.showcase, name + '.showcase', refs);
+    media(role.showcase ?? '', name + '.showcase', refs);
   }
   root(changelog, 'changelog', ['releases']);
   const versions = new Set();

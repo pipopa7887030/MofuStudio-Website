@@ -28,13 +28,14 @@ function link(text, address, className = '') {
   a.href = address;
   return a;
 }
-function external(text, address, className) {
+function external(text, address, className, icon) {
   if (!address) {
-    const pending = el('span', className, text, el('small', '', '待提供'));
+    const pending = el('span', className, icon, text, el('small', '', '待提供'));
     pending.setAttribute('aria-disabled', 'true');
     return pending;
   }
   const a = link(text, address, className);
+  if (icon) a.prepend(icon);
   a.target = '_blank';
   a.rel = 'noopener noreferrer';
   return a;
@@ -56,10 +57,12 @@ function drive(value) {
   const isDirect = ['/open', '/uc'].includes(parsed.pathname) && /^[\w-]+$/.test(parsed.searchParams.get('id') ?? '');
   return !parsed.port && (isFile || isDirect) ? href : '';
 }
-function picture(file, label, className) {
-  if (/^media\/[a-f0-9]{64}\.(png|jpg|gif)$/.test(file ?? '')) {
+const isMedia = file => /^media\/[a-f0-9]{64}\.(png|jpg|gif)$/.test(file ?? '');
+function picture(file, label, className, size) {
+  if (isMedia(file)) {
     const image = el('img', className);
     image.alt = label;
+    if (size) [image.width, image.height] = size;
     image.src = url(file);
     return image;
   }
@@ -82,7 +85,31 @@ async function data(name) {
   if (payload.schemaVersion !== 1) throw new Error('網站資料版本不相容');
   return payload;
 }
-const config = await data('site-config').catch(() => ({}));
+const configRequest = data('site-config').catch(() => ({}));
+let productLogo;
+function productHome(name, path) {
+  productLogo = link(name, url(path), 'product-home');
+  productLogo.setAttribute('aria-label', name);
+  return productLogo;
+}
+let brandCommunity;
+if (page === 'brand') {
+  brandCommunity = el('div', 'community-slot');
+  header.append(el('div', 'brand-top', link('MofuStudio', url(), 'wordmark'), brandCommunity));
+} else if (page === 'kiki') {
+  header.append(el('div', 'brand-top', link('← 返回 MofuStudio', url(), 'wordmark'), productHome('MofuKiki', 'mofukiki/')));
+} else {
+  const nav = el('nav', 'product-nav', ...navigation.map(([id, label, path]) => {
+    const anchor = link(label, url(path));
+    if (id === page || id === 'characters' && page === 'character') anchor.setAttribute('aria-current', 'page');
+    return anchor;
+  }));
+  nav.setAttribute('aria-label', 'MofuLink');
+  header.append(el('div', 'nav-shell', el('div', 'nav-identity',
+    productHome('MofuLink', 'mofulink/'), link('MofuStudio', url(), 'wordmark')), nav));
+}
+
+const config = await configRequest;
 const discord = safeHttps(config.discordUrl, ['discord.gg', 'discord.com', 'www.discord.com']);
 const canonical = safeHttps(config.siteUrl);
 if (canonical) {
@@ -92,25 +119,25 @@ if (canonical) {
   target.href = new URL(relativePath, canonical.replace(/\/$/, '') + '/').href;
   document.head.append(target);
 }
-const community = (label = 'Discord 官方社群', style = 'button ghost') => external(label, discord, style);
-
-if (page === 'brand') {
-  header.append(el('div', 'brand-top', link('MofuStudio', url(), 'wordmark'), community('Discord 社群', 'top-link')));
-} else if (page === 'kiki') {
-  header.append(el('div', 'brand-top', link('← 返回 MofuStudio', url(), 'wordmark')));
-} else {
-  const nav = el('nav', 'product-nav', ...navigation.map(([id, title, path]) => {
-    const anchor = link(title, url(path));
-    if (id === page || id === 'characters' && page === 'character') anchor.setAttribute('aria-current', 'page');
-    return anchor;
-  }));
-  nav.setAttribute('aria-label', 'MofuLink');
-  header.append(el('div', 'nav-shell', link('MofuStudio', url(), 'wordmark'), nav));
+if (isMedia(config.studioLogo)) {
+  const favicon = document.createElement('link');
+  favicon.rel = 'icon';
+  favicon.href = url(config.studioLogo);
+  document.head.append(favicon);
+}
+const community = (label = 'Discord 官方社群', style = 'button ghost') => {
+  const icon = isMedia(config.studioLogo) && picture(config.studioLogo, '', 'community-icon', [24, 24]);
+  return external(label, discord, style + ' community', icon || null);
+};
+if (brandCommunity) brandCommunity.append(community('Discord 社群', 'top-link'));
+if (productLogo) {
+  const file = page === 'kiki' ? config.kikiLogo : config.linkLogo;
+  if (isMedia(file)) productLogo.replaceChildren(picture(file, '', 'nav-logo', [52, 52]));
 }
 footer.append(el('div', 'footer-inner', link('MofuStudio', url(), 'wordmark'), community('Discord 官方社群', 'top-link')));
 
 function brand() {
-  main.append(el('section', 'brand-intro', picture(config.studioLogo, 'MofuStudio LOGO', 'brand-logo'),
+  main.append(el('section', 'brand-intro', picture(config.studioLogo, 'MofuStudio LOGO', 'brand-logo', [1254, 1254]),
     el('p', 'eyebrow', 'A LITTLE WORLD OF COMPANIONS'), el('h1', '', 'MofuStudio'),
     el('p', 'intro', '讓可愛的陪伴，走進你的日常。')));
   const links = [
@@ -118,16 +145,16 @@ function brand() {
     ['mofukiki/', 'MofuKiki', 'LIVE2D COMPANION', '正在開發的 Live2D 桌面陪伴計畫，讓每一次相遇多一點生命力。', 'arch-dark', config.kikiLogo]
   ];
   main.append(el('div', 'arches', ...links.map(([path, name, kicker, description, style, logo]) =>
-    el('article', `arch ${style}`, picture(logo, `${name} LOGO`, 'product-logo'), el('p', 'eyebrow', kicker),
+    el('article', `arch ${style}`, picture(logo, `${name} LOGO`, 'product-logo', [1254, 1254]), el('p', 'eyebrow', kicker),
       el('h2', '', name), el('p', 'arch-copy', description), link('探索世界', url(path), 'button')))));
 }
 function linkHome() {
   main.append(el('section', 'link-hero',
     el('div', 'hero-copy', el('p', 'eyebrow', 'YOUR LITTLE COMPANION'), el('h1', '', 'MofuLink'),
       el('p', 'lead', '讓每一天，都有可愛的陪伴。'),
-      el('p', 'intro', '把喜歡的夥伴帶到 Windows 桌面，或和角色一起練習三人與四人日麻。'),
+      el('p', 'intro', '不只是桌寵，也是你的日常夥伴。'),
       el('div', 'actions', link('探索角色', url('mofulink/characters/'), 'button'), community('加入社群'))),
-    picture(config.linkHero, '小紫音半身立繪', 'link-art')));
+    picture(config.linkHero, '小紫音半身立繪', 'link-art', [1312, 1199])));
   main.append(el('section', 'feature-grid', ...features.map(([id, icon, name, description]) =>
     link(el('div', '', el('span', 'feature-icon', icon), el('h2', '', name), el('p', '', description)),
       url(`mofulink/features/#${id}`), 'feature-card'))));
@@ -142,7 +169,7 @@ function featurePage() {
   if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
 }
 const characterPath = id => url(`mofulink/characters/${encodeURIComponent(id)}/`);
-const downloadRole = role => external('下載角色 ZIP', drive(role.downloadUrl), 'button ghost small');
+const downloadRole = (role, style = 'button ghost small') => external('下載角色 ZIP', drive(role.downloadUrl), style);
 async function characterPage() {
   const { characters } = await data('characters');
   const roles = characters.filter(role => role.published).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
@@ -155,7 +182,7 @@ async function characterPage() {
   status.setAttribute('aria-live', 'polite');
   function render() {
     const needle = search.value.trim().normalize('NFKC').toLocaleLowerCase('zh-Hant');
-    const matches = roles.filter(role => [role.name, role.species].some(value =>
+    const matches = roles.filter(role => [role.name, role.englishName ?? '', role.species].some(value =>
       value.normalize('NFKC').toLocaleLowerCase('zh-Hant').includes(needle)));
     status.textContent = roles.length ? (matches.length ? `${matches.length} 位角色` : '找不到符合的角色。') : '官方角色準備中。';
     results.replaceChildren(...matches.map(role => {
@@ -180,23 +207,35 @@ async function characterDetail() {
     return;
   }
   document.title = `${role.name}｜MofuLink`;
-  const art = picture(role.showcase, `${role.name}角色介紹展示圖`, 'showcase');
-  let artArea = art;
+  const art = picture(role.cover, role.cover ? `${role.name}角色封面` : '角色封面待提供', 'profile-cover', [300, 400]);
+  let artArea = el('div', 'profile-art', art);
   if (art instanceof HTMLImageElement) {
-    const zoom = el('button', 'zoom', art, el('span', 'zoom-label', '放大鑑賞'));
+    const zoom = el('button', 'zoom', art);
     zoom.type = 'button';
+    zoom.setAttribute('aria-label', `放大${role.name}角色封面`);
     const close = el('button', 'button ghost', '關閉');
     close.type = 'button';
-    const dialog = el('dialog', 'image-modal', close, picture(role.showcase, art.alt, 'full-image'));
+    const dialog = el('dialog', 'image-modal', close, picture(role.cover, art.alt, 'full-image'));
     dialog.setAttribute('aria-label', art.alt);
     zoom.addEventListener('click', () => dialog.showModal());
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-    artArea = el('div', '', zoom, dialog);
+    artArea = el('div', 'profile-art', zoom, dialog);
   }
+
+  const fields = [['種族', role.species], ['角色定位', role.rolePosition], ['性格', role.personality]];
   const metadata = [role.version && `版本 ${role.version}`, role.fileSize && readableBytes(role.fileSize)].filter(Boolean).join(' · ');
-  main.append(back, title(role.species, role.name, role.description), artArea,
-    el('div', 'detail-download', el('span', '', metadata), downloadRole(role)));
+  const details = el('div', 'profile-content',
+    el('h1', '', role.name),
+    el('p', 'profile-english', role.englishName?.trim() || '英文名稱待提供'),
+    el('dl', 'profile-fields', ...fields.flatMap(([label, value]) => [el('dt', '', label), el('dd', '', value?.trim() || '待提供')])),
+    el('h2', '', '人物介紹'),
+    el('p', 'profile-description', role.description?.trim() ? role.description : '人物介紹待提供。'));
+  details.tabIndex = 0;
+  details.setAttribute('role', 'region');
+  details.setAttribute('aria-label', '角色資料');
+  main.append(back, el('div', 'character-profile', artArea, el('div', 'profile-info', details,
+    el('div', 'detail-download', metadata && el('span', 'muted', metadata), downloadRole(role, 'button ghost profile-download')))));
 }
 function readableBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -276,7 +315,7 @@ async function changelog() {
 }
 function kiki() {
   main.append(el('section', 'kiki-hero', el('div', 'moon', el('div', 'moon-light')),
-    picture(config.kikiLogo, 'MofuKiki LOGO', 'kiki-logo'), el('p', 'eyebrow', 'LIVE2D COMPANION'),
+    picture(config.kikiLogo, 'MofuKiki LOGO', 'kiki-logo', [1254, 1254]), el('p', 'eyebrow', 'LIVE2D COMPANION'),
     el('h1', '', 'MofuKiki'), el('p', 'lead', '讓陪伴，擁有更多生命力。'),
     el('p', 'intro', 'MofuKiki 是獨立的 Live2D 桌面陪伴計畫，正在打造與你一起生活的桌面夥伴。'),
     el('p', 'development', '開發中・敬請期待'), community()));

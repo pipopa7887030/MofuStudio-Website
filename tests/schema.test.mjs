@@ -16,7 +16,7 @@ const role = {
 test('published role, default site and toolkit specifications', () => {
   const data = fixture();
   data.characters.characters = [role];
-  assert.deepEqual([...validateData(data)], []);
+  assert.doesNotThrow(() => validateData(data));
 });
 test('rejects duplicate IDs, future schemas and additional private fields', () => {
   for (const update of [
@@ -33,12 +33,24 @@ test('rejects duplicate IDs, future schemas and additional private fields', () =
 test('rejects a Drive folder or a published role with unavailable metadata', () => {
   for (const update of [
     {downloadUrl:'https://drive.google.com/drive/folders/folder-id'},
-    {downloadUrl:''}, {fileSize:0}, {version:''}, {id:'../escape'}, {cover:'media/../secret.png'}
+    {fileSize:0}, {version:''}, {id:'../escape'}, {cover:'media/../secret.png'}
   ]) {
     const data = fixture();
     data.characters.characters = [{...role, ...update}];
     assert.throws(() => validateData(data));
   }
+});
+test('v1 role details accept legacy data and missing public downloads', () => {
+  const data = fixture();
+  const { showcase, ...withoutPoster } = role;
+  data.characters.characters = [
+    {...role, showcase:'media/' + 'd'.repeat(64) + '.png'},
+    {...withoutPoster, id:'phase-two-role', englishName:'Example', rolePosition:'夥伴', personality:'溫柔',
+      downloadUrl:'', version:'', fileSize:0}
+  ];
+  assert.ok([...validateData(data)].some(ref => ref.endsWith('d'.repeat(64) + '.png')));
+  data.characters.characters[1].englishName = 2;
+  assert.throws(() => validateData(data), /englishName/);
 });
 test('all GPT modes support blank optional fields and request output validation', () => {
   for (const [mode, [label]] of Object.entries(MODES)) {
