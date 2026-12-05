@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "siteUrl": "",
-  "discordUrl": "",
+  "siteUrl": "https://pipopa7887030.github.io/MofuStudio-Website/mofulink/characters/",
+  "discordUrl": "https://discord.gg/5Qpe42CMn5",
   "studioLogo": "media/7bc9ff9707472d9ea0af895adfe6aff25edec08e8689b0e83f46ce735c6c691a.png",
   "linkLogo": "media/3a7176c488f76e3ed686f64d46ac281fb5162c81083bcf96c91ae6140e7acf2d.png",
   "kikiLogo": "media/6a71d5984b3ba386438e6ef6afbc6d0012b3c2fda8b02123da3fb3a680e68d58.png",
   "linkHero": "media/f2b21611f841035e45307f2019dfce3e47f9e58dc6426ae9ee642642865be488.png",
   "appearance": {
-    "font": "jason",
-    "weight": 0,
+    "font": "genjyuu",
+    "weight": 500,
     "spacing": 0,
     "size": 100
   }
