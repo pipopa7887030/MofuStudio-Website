@@ -13,8 +13,14 @@
 
 ## 官網字體
 
-官網字體為游清松的清松手寫體 3 號（JasonHandwriting3）1.25，採 SIL Open Font License 1.1。網站使用官方 TTF 的完整 WOFF2 轉檔，保留 8,399 個字元對應、字型中繼資料與原始授權聲明。字型與授權全文放在 `site/assets/fonts/`。
+三款均支援網站目前使用的繁體中文、英文字母和數字。所有網頁字型存放於 `site/assets/fonts/`，授權隨檔保留。網站預設使用清松手寫體 3 號。
 
-- [作者聲明與官方原始碼](https://github.com/jasonhandwriting/JasonHandwriting)
-- [1.25 版來源檔](https://github.com/jasonhandwriting/JasonHandwriting/blob/e488583c07077850aa4a2a6280baa20374cccde2/JasonHandwriting3.ttf)
-- [SIL OFL 1.1](../site/assets/fonts/OFL.txt)
+| 字體 | 版本與授權 |
+| --- | --- |
+| 清松手寫體 3 號 | 游清松官方 1.25，原生 400。完整轉為 WOFF2，附 SIL OFL 1.1 及原始著作權。 |
+| 源柔圓體（Gen Jyuu Gothic） | 自家製フォント工房 1.002.20150607，原生 Medium 500、Bold 700。原字型內嵌 SIL OFL 1.1。網站版保留原字集並以同源開源圓體 GenSen Rounded 2 TW 2.100 補兩個繁中碼位「啟、查」，保留兩者授權與著作權。 |
+| 小賴字體（Xiaolai） | LXGW 官方 3.126，原生 400。完整 WOFF2，保留 SIL OFL 1.1 和 LXGW／瀨戶字體的著作權聲明。 |
+
+- [清松手寫體官方來源](https://github.com/jasonhandwriting/JasonHandwriting/blob/e488583c07077850aa4a2a6280baa20374cccde2/JasonHandwriting3.ttf) · [清松授權](../site/assets/fonts/OFL.txt)
+- [源柔圓體發行者](https://jikasei.me/font/genjyuu/) · [保存原始 TTF 的固定版本鏡像](https://github.com/ZhongWei927/Fonts/tree/8b73841e38d5feec81a411a5d98cad80f32f81a0/%E6%80%9D%E6%BA%90%E6%9F%94%E9%BB%91) · [補字來源](https://github.com/ButTaiwan/gensen-font/releases/tag/v2.100) · [源柔圓體授權](../site/assets/fonts/GenJyuuGothic-LICENSE.txt)
+- [小賴字體官方來源](https://github.com/lxgw/kose-font/releases/tag/v3.126) · [小賴字體授權](../site/assets/fonts/Xiaolai-OFL.txt)

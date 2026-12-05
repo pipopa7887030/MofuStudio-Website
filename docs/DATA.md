@@ -10,6 +10,19 @@
 | `downloads.json` | `toolkit` 包含 `name`、`version`、`date`、`description`、`downloadUrl`。 |
 | `guide.json` | `sections` 為有序陣列，各項有 `title` 和 `paragraphs` 字串陣列。 |
 
+## 網站外觀
+
+`site-config.json` 可加入 `appearance`。三個網站共用以下設定。未填寫時沿用清松手寫體 3 號、自動字重、原字距及原字級。
+
+| 欄位 | 格式 |
+| --- | --- |
+| `font` | `jason`、`genjyuu` 或 `xiaolai`。 |
+| `weight` | 整數。0 依原版面層級。清松手寫體 3 號及小賴字體可選原生 400，源柔圓體可選原生 500 或 700。 |
+| `spacing` | 整數 -2 至 4，每格為 0.01 em。 |
+| `size` | 整數 90 至 110，代表相對於原字級的百分比。 |
+
+靜態建置只公開選定字體所需的 WOFF2 及授權。私人管理工具使用官網原始碼中的全部核准字體做本機預覽。
+
 ## 角色
 
 | 欄位 | 意義 |

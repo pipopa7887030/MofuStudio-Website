@@ -2,6 +2,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readMedia, validateData } from './schema.mjs';
+import { activeFontAssets } from './site/assets/appearance.js';
 
 const project = fileURLToPath(new URL('./', import.meta.url));
 const names = { config: 'site-config', characters: 'characters', changelog: 'changelog', downloads: 'downloads', guide: 'guide' };
@@ -14,7 +15,14 @@ const refs = validateData(files);
 const out = resolve(project, 'dist');
 await rm(out, { recursive: true, force: true });
 try {
-  await cp(join(project, 'site'), out, { recursive: true });
+  const sourceFonts = join(project, 'site', 'assets', 'fonts');
+  const outputFonts = join(out, 'assets', 'fonts');
+  await cp(join(project, 'site'), out, { recursive: true, filter: source => source !== sourceFonts });
+  await mkdir(outputFonts, { recursive: true });
+  const { font, faces } = activeFontAssets(files.config.appearance);
+  await Promise.all([font.license, ...faces.map(([, file]) => file)].map(file =>
+    cp(join(sourceFonts, file), join(outputFonts, file))));
+
   await mkdir(join(out, 'data'), { recursive: true });
   await mkdir(join(out, 'media'), { recursive: true });
   for (const [key, name] of Object.entries(names)) {

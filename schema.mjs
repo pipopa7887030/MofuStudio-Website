@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { validateAppearance } from './site/assets/appearance.js';
 
 export const mediaPattern = /^media\/([a-f0-9]{64})\.(png|jpg|gif)$/;
 export const idPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -57,7 +58,8 @@ function root(value, name, key) {
 export function validateData({ config, characters, changelog, downloads, guide }) {
   const refs = new Set();
   const logoFields = ['studioLogo','linkLogo','kikiLogo','linkHero'];
-  root(config, 'site-config', ['siteUrl', 'discordUrl', ...logoFields]);
+  root(config, 'site-config', ['siteUrl', 'discordUrl', 'appearance', ...logoFields]);
+  validateAppearance(config.appearance);
   const site = https(config.siteUrl, 'siteUrl');
   if (site?.search || site?.hash) fail('siteUrl', '網站網址不可含查詢參數或錨點');
   const discord = https(config.discordUrl, 'discordUrl');

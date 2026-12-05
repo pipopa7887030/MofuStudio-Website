@@ -64,3 +64,15 @@ test('all GPT modes support blank optional fields and request output validation'
   }
   assert.match(makePrompt('dialogue', {name:'  阿星  '}), /角色名稱：阿星/);
 });
+
+test('appearance accepts the built-in families and their native weights', () => {
+  const data = fixture();
+  for (const [font, weight] of [['jason',0],['genjyuu',700],['xiaolai',400]]) {
+    data.config.appearance = {font,weight,spacing:4,size:110};
+    assert.doesNotThrow(() => validateData(data));
+  }
+  for (const overrides of [{font:'https://example.invalid/font.woff2'},{weight:700},{spacing:5},{size:200},{unexpected:true}]) {
+    data.config.appearance = {font:'xiaolai',weight:400,spacing:0,size:100,...overrides};
+    assert.throws(() => validateData(data),/網站外觀/);
+  }
+});

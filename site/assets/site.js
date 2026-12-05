@@ -1,4 +1,5 @@
 import { MODES, makePrompt } from './prompt.js';
+import { applyAppearance } from './appearance.js';
 
 const root = new URL('../', import.meta.url);
 const url = (path = '') => new URL(path, root).href;
@@ -85,16 +86,15 @@ async function data(name) {
   if (payload.schemaVersion !== 1) throw new Error('網站資料版本不相容');
   return payload;
 }
-const configRequest = data('site-config').catch(() => ({}));
-
-// Choose the face before mounting content. A slow or failed request cannot swap it after paint.
-let fontDeadline;
-const font = await Promise.race([
-  document.fonts.load('16px JasonHandwriting3').catch(() => []),
-  new Promise(resolve => { fontDeadline = setTimeout(() => resolve([]), 6000); })
-]);
-clearTimeout(fontDeadline);
-if (font.length) document.documentElement.classList.add('site-font-ready');
+const config = await data('site-config').catch(() => ({}));
+try {
+  await applyAppearance(config.appearance);
+} catch (error) {
+  if (document.querySelector('meta[name="mofu-appearance-preview"]')) {
+    main.append(el('p', 'panel', '無法載入所選字體，請確認官網檔案完整後重試。'));
+    throw error;
+  }
+}
 
 let productLogo;
 function productHome(name, path) {
@@ -119,7 +119,6 @@ if (page === 'brand') {
     productHome('MofuLink', 'mofulink/'), link('MofuStudio', url(), 'wordmark')), nav));
 }
 
-const config = await configRequest;
 const discord = safeHttps(config.discordUrl, ['discord.gg', 'discord.com', 'www.discord.com']);
 const canonical = safeHttps(config.siteUrl);
 if (canonical) {
@@ -155,8 +154,8 @@ function brand() {
     ['mofukiki/', 'MofuKiki', 'LIVE2D COMPANION', '正在開發的 Live2D 桌面陪伴計畫，讓每一次相遇多一點生命力。', 'entry-card-dark', config.kikiLogo]
   ];
   main.append(el('div', 'entry-cards', ...links.map(([path, name, kicker, description, style, logo]) =>
-    el('article', `entry-card ${style}`, picture(logo, `${name} LOGO`, 'product-logo', [1254, 1254]), el('p', 'eyebrow', kicker),
-      el('h2', '', name), el('p', 'entry-card-copy', description), link('探索世界', url(path), 'button')))));
+    link(el('div', 'entry-card-content', picture(logo, '', 'product-logo', [1254, 1254]), el('p', 'eyebrow', kicker),
+      el('h2', '', name), el('p', 'entry-card-copy', description)), url(path), `entry-card ${style}`))));
 }
 function linkHome() {
   main.append(el('section', 'link-hero',
@@ -330,7 +329,13 @@ function kiki() {
     el('p', 'intro', 'MofuKiki 是獨立的 Live2D 桌面陪伴計畫，正在打造與你一起生活的桌面夥伴。'),
     el('p', 'development', '開發中・敬請期待'), community()));
 }
-const render = { brand, link: linkHome, features: featurePage, characters: characterPage, character: characterDetail, studio, guide, changelog, kiki };
+function appearanceSample() {
+  main.append(title('MOFUSTUDIO 0123456789', '字體預覽', '讓每一天，都有可愛的陪伴。 MofuStudio 2026'),
+    el('article', 'panel', el('h2', '', '角色名稱範例 • MofuLink 01'),
+      el('p', '', '以純文字檢查繁體中文、English 和數字 1234567890 的閱讀效果。'),
+      el('button', 'button', '探索世界 123')));
+}
+const render = { brand, link: linkHome, features: featurePage, characters: characterPage, character: characterDetail, studio, guide, changelog, kiki, appearance: appearanceSample };
 try {
   await render[page]();
 } catch (error) {

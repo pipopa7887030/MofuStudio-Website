@@ -36,6 +36,14 @@ async function stop() {
 async function open(page, path, heading) {
   assert.equal((await page.goto(base+path)).status(),200);
   await page.getByRole('heading',{name:heading, exact:true}).waitFor();
+  assert.equal(await page.evaluate(() => document.getAnimations().filter(item =>
+    item instanceof CSSAnimation).length),0,path);
+  assert.deepEqual(await page.locator('main').evaluate(node => {
+    const targets = [...node.querySelectorAll('h1,h2,p')];
+    return targets.filter(el => /[｜|]$/.test(el.textContent.trim()) ||
+      ['::before','::after'].some(pseudo => /^["']?[｜|]["']?$/.test(getComputedStyle(el,pseudo).content)))
+      .map(el => el.textContent);
+  }),[],path);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,path);
   assert.equal(await page.locator('h1').evaluate(node => getComputedStyle(node).fontFamily.split(',')[0]),'JasonHandwriting3',path);
 }
@@ -80,7 +88,7 @@ try {
   await open(page,'','MofuStudio');
   await checkRenderedFont('h1');
   await checkRenderedFont('.entry-card-copy');
-  for (const child of ['', ' .product-logo', ' .eyebrow', ' h2', ' .entry-card-copy', ' .button']) {
+  for (const child of ['', ' .product-logo', ' .eyebrow', ' h2', ' .entry-card-copy']) {
     await equalGeometry(page,['.entry-card-light'+child,'.entry-card-dark'+child]);
   }
   const firstCard = page.locator('.entry-card-light');
@@ -94,10 +102,13 @@ try {
   const dc = await page.locator('.brand-logo').getAttribute('src');
   assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),dc);
   assert.deepEqual(await page.locator('.community-icon').evaluateAll(icons => [...new Set(icons.map(icon => icon.src))]),[dc]);
-  await page.getByRole('link',{name:'探索世界'}).first().click();
+  assert.equal(await page.locator('.entry-card .button').count(),0);
+  await page.locator('.entry-card-light').focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('heading',{name:'MofuLink',exact:true}).waitFor();
   assert.equal(new URL(page.url()).pathname,prefix+'/mofulink/');
   await page.getByRole('link',{name:'MofuStudio'}).first().click();
-  await page.getByRole('link',{name:'探索世界'}).last().click();
+  await page.locator('.entry-card-dark').click({position:{x:8,y:180}});
   await page.getByRole('link',{name:'返回 MofuStudio'}).click();
   assert.equal(page.url(),base);
   await open(page,'mofulink/','MofuLink');
@@ -178,22 +189,27 @@ try {
   await page.route('**/data/site-config.json', async route => {await pendingConfig.promise; await route.continue();});
   await page.goto(base+'mofulink/',{waitUntil:'commit'});
   const nav = page.getByRole('navigation',{name:'MofuLink',exact:true});
-  await nav.waitFor();
+  await page.locator('link[rel=stylesheet]').evaluate(node => { if (!node.sheet) return new Promise(resolve => node.addEventListener('load',resolve,{once:true})); });
   const headerBefore = await page.locator('#header').boundingBox();
-  const identityBefore = await page.locator('.product-home').boundingBox();
   pendingConfig.resolve();
+  await nav.waitFor();
   await page.locator('.nav-logo').evaluate(node => node.decode());
   assert.deepEqual(await page.locator('#header').boundingBox(),headerBefore);
-  assert.deepEqual(await page.locator('.product-home').boundingBox(),identityBefore);
   await page.unroute('**/data/site-config.json');
   await page.setViewportSize({width:390,height:900});
   await open(page,'','MofuStudio');
   const mobileCards = await page.locator('.entry-card').evaluateAll(cards => cards.map(card => {
     const {left,top,width,height} = card.getBoundingClientRect();
-    const offsets = [...card.children].map(node => node.getBoundingClientRect().top-top);
+    const offsets = [...card.querySelector('.entry-card-content').children].map(node => node.getBoundingClientRect().top-top);
     return {left,width,height,offsets};
   }));
   assert.deepEqual(mobileCards[0],mobileCards[1]);
+  const touchContext = await browser.newContext({viewport:{width:390,height:900},hasTouch:true,isMobile:true});
+  const touchPage = await touchContext.newPage();
+  await open(touchPage,'','MofuStudio');
+  await touchPage.locator('.entry-card-dark .product-logo').tap();
+  await touchPage.getByRole('heading',{name:'MofuKiki',exact:true}).waitFor();
+  await touchContext.close();
   await page.screenshot({path:join(images,'09-brand-mobile.png'),fullPage:true,animations:'disabled'});
   await stop();
 
@@ -288,6 +304,31 @@ try {
   await page.getByText('1.0.0 • 歷史測試').click();
   assert.equal(await page.locator('details[open]').count(),2);
   assert.deepEqual(failures,[]);
+  await stop();
+  for (const choice of [
+    {font:'genjyuu',family:'GenJyuuGothic',weight:700,asset:'GenJyuuGothic-Bold.woff2'},
+    {font:'xiaolai',family:'Xiaolai',weight:400,asset:'Xiaolai-Regular.woff2'}
+  ]) {
+    await patch('site-config', data => {data.appearance={font:choice.font,weight:choice.weight,spacing:4,size:110};});
+    build(temp);
+    await start(temp);
+    const themed = await context.newPage();
+    const downloads = [];
+    themed.on('request', request => {if (request.resourceType() === 'font') downloads.push(new URL(request.url()).pathname.split('/').at(-1));});
+    for (const width of [1440,768,390,320]) {
+      await themed.setViewportSize({width,height:900});
+      for (const [path,heading] of routes) {
+        await themed.goto(base+path);
+        await themed.getByRole('heading',{name:heading,exact:true}).waitFor();
+        assert.equal(await themed.locator('h1').evaluate(node => getComputedStyle(node).fontFamily.split(',')[0]),choice.family);
+        assert.equal(await themed.locator('h1').evaluate(node => getComputedStyle(node).fontWeight),String(choice.weight));
+        assert.equal(await themed.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,`${choice.font} ${width} ${path}`);
+      }
+    }
+    assert.deepEqual([...new Set(downloads)],[choice.asset]);
+    await themed.close();
+    await stop();
+  }
   console.log('PASS: website routes, 4 viewport sizes, stable navigation, approved artwork, card alignment, self-hosted font, responsive role profiles, subpath, search, download and zoom, prompts and accordions.');
 } finally {
   await browser?.close();
