@@ -11,3 +11,7 @@
 
 - 正式品牌圖像、角色資料、Discord 及 Drive 分享網址留有對應欄位。使用指南保留已知說明和待補文件的項目。
 - 真實 Google Drive 權限與 GitHub Pages 線上部署需待設定後驗證。網站建置輸出位於 `dist/`。
+
+## GitHub 部署
+
+官網程式提交 `6a4fc38` 已推送至公開儲存庫。GitHub Actions 的測試及建置通過，Pages 設定步驟因尚未啟用 Pages 而失敗。整合的啟用請求回傳 HTTP 403，請由有管理權限的帳戶完成設定後重新部署。 [首次部署紀錄](https://github.com/pipopa7887030/MofuStudio-Website/actions/runs/47487011962)
