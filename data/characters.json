@@ -1,4 +1,21 @@
 {
   "schemaVersion": 1,
-  "characters": []
+  "characters": [
+    {
+      "id": "role-4c5a4799-efab-43e1-8b0f-3d14b998ad56",
+      "name": "小紫音",
+      "englishName": "Shion",
+      "personality": "溫柔、認真、呆萌、活潑、善解人意",
+      "species": "櫻花精靈",
+      "description": "誕生於櫻花庭園中的小小精靈，擁有夢幻的淡紫色長髮與清澈的紫色眼眸，總是穿著精緻的櫻花和風服飾。\n\n平時喜歡陪伴在你的身旁，偶爾撒嬌、偶爾犯迷糊，但遇到需要認真思考的事情時，便會展現可靠的一面。她也非常喜歡麻將，對各種牌型充滿好奇。\n\n對小紫音而言，最幸福的事情，就是陪著你度過每一個平凡而溫暖的日子。",
+      "color": "#b08cc8",
+      "version": "",
+      "fileSize": 0,
+      "downloadUrl": "https://drive.google.com/file/d/1tTiPo8P107GskGTwpBlvoLmy_7Os3Iue/view?usp=sharing",
+      "cover": "media/a3989e4dd1bd43f42f0a11d942cff69b953d6d5586e62341e89480dd7b6bff13.jpg",
+      "showcase": "",
+      "order": 0,
+      "published": true
+    }
+  ]
 }
