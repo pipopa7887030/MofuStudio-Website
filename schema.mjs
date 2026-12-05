@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { validateAppearance } from './site/assets/appearance.js';
 
-export const mediaPattern = /^media\/([a-f0-9]{64})\.(png|jpg|gif)$/;
+// public-webp-media
+export const mediaPattern = /^media\/([a-f0-9]{64})\.(png|jpg|gif|webp)$/;
 export const idPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const versionPattern = /^[a-z0-9][a-z0-9._+-]{0,63}$/i;
 
@@ -80,9 +81,9 @@ export function validateData({ config, characters, changelog, downloads, guide }
     string(role.personality ?? '', name + '.personality', 400);
     string(role.description, name + '.description', 2000);
     if (typeof role.color !== 'string' || !/^#[\da-f]{6}$/i.test(role.color)) fail(name, '需要六位十六進位主題色');
-    const hasDownload = role.published && !!role.downloadUrl;
-    version(role.version, name + '.version', hasDownload);
-    if (!Number.isSafeInteger(role.fileSize) || role.fileSize < 0 || (hasDownload && !role.fileSize)) fail(name, '檔案大小無效');
+    // role-download-metadata-optional
+    version(role.version, name + '.version');
+    if (!Number.isSafeInteger(role.fileSize) || role.fileSize < 0) fail(name, '檔案大小無效');
     if (!Number.isSafeInteger(role.order) || role.order < 0) fail(name, '排序無效');
     publication(role.published, name + '.published');
     drive(role.downloadUrl, name + '.downloadUrl');
@@ -127,8 +128,10 @@ export async function readMedia(project, ref) {
   const signatures = {
     png: [Buffer.from([137,80,78,71,13,10,26,10])],
     jpg: [Buffer.from([255,216,255])],
-    gif: [Buffer.from('GIF87a'), Buffer.from('GIF89a')]
+    gif: [Buffer.from('GIF87a'), Buffer.from('GIF89a')],
+    webp: [Buffer.from('RIFF')]
   };
   if (!signatures[match[2]].some(signature => bytes.subarray(0, signature.length).equals(signature))) fail(ref, '圖片格式無效');
+  if (match[2] === 'webp' && bytes.toString('ascii', 8, 12) !== 'WEBP') fail(ref, '圖片格式無效');
   return bytes;
 }

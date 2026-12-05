@@ -58,7 +58,7 @@ function drive(value) {
   const isDirect = ['/open', '/uc'].includes(parsed.pathname) && /^[\w-]+$/.test(parsed.searchParams.get('id') ?? '');
   return !parsed.port && (isFile || isDirect) ? href : '';
 }
-const isMedia = file => /^media\/[a-f0-9]{64}\.(png|jpg|gif)$/.test(file ?? '');
+const isMedia = file => /^media\/[a-f0-9]{64}\.(png|jpg|gif|webp)$/.test(file ?? '');
 function picture(file, label, className, size) {
   if (isMedia(file)) {
     const image = el('img', className);
@@ -178,7 +178,7 @@ function featurePage() {
   if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
 }
 const characterPath = id => url(`mofulink/characters/${encodeURIComponent(id)}/`);
-const downloadRole = (role, style = 'button ghost small') => external('下載角色 ZIP', drive(role.downloadUrl), style);
+const downloadRole = (role, style, label = '下載角色 ZIP') => external(label, drive(role.downloadUrl), style);
 async function characterPage() {
   const { characters } = await data('characters');
   const roles = characters.filter(role => role.published).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
@@ -195,9 +195,14 @@ async function characterPage() {
       value.normalize('NFKC').toLocaleLowerCase('zh-Hant').includes(needle)));
     status.textContent = roles.length ? (matches.length ? `${matches.length} 位角色` : '找不到符合的角色。') : '官方角色準備中。';
     results.replaceChildren(...matches.map(role => {
+      const name = el('h2', '', role.name);
+      name.title = role.name;
+      const species = el('p', 'muted', role.species);
+      if (role.species) species.title = role.species;
       const card = el('article', 'character-card', picture(role.cover, `${role.name}角色封面`, 'character-cover'),
-        el('div', 'card-body', el('h2', '', role.name), el('p', 'muted', role.species),
-          el('div', 'actions', link('角色介紹', characterPath(role.id), 'button small'), downloadRole(role))));
+        el('div', 'card-body', name, species,
+          el('div', 'actions', link('角色介紹', characterPath(role.id), 'button small'),
+            downloadRole(role, 'button ghost small', '下載角色'))));
       if (/^#[0-9a-f]{6}$/i.test(role.color)) card.style.setProperty('--role-color', role.color);
       return card;
     }));

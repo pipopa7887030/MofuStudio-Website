@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { validateData } from '../schema.mjs';
+import { readMedia, validateData } from '../schema.mjs';
 import { MODES, makePrompt } from '../site/assets/prompt.js';
 
 function fixture() {
@@ -30,15 +34,31 @@ test('rejects duplicate IDs, future schemas and additional private fields', () =
     assert.throws(() => validateData(data));
   }
 });
-test('rejects a Drive folder or a published role with unavailable metadata', () => {
+test('rejects a Drive folder or a published role with invalid metadata', () => {
   for (const update of [
     {downloadUrl:'https://drive.google.com/drive/folders/folder-id'},
-    {fileSize:0}, {version:''}, {id:'../escape'}, {cover:'media/../secret.png'}
+    {fileSize:-1}, {version:'invalid version'}, {id:'../escape'}, {cover:'media/../secret.png'}
   ]) {
     const data = fixture();
     data.characters.characters = [{...role, ...update}];
     assert.throws(() => validateData(data));
   }
+});
+test('public landscape WebP cover and optional download metadata preserve the original bytes', async t => {
+  const data = fixture();
+  const bytes = Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvC8AAEAdQuQK3vpGBiOh/AAA=', 'base64');
+  const ref = `media/${createHash('sha256').update(bytes).digest('hex')}.webp`;
+  data.characters.characters = [{...role, version:'', fileSize:0, cover:ref}];
+  assert.ok(validateData(data).has(ref));
+  const project = await mkdtemp(join(tmpdir(), 'mofu-webp-'));
+  t.after(() => rm(project, {recursive:true, force:true}));
+  await mkdir(join(project, 'media'));
+  await writeFile(join(project, ref), bytes);
+  assert.deepEqual(await readMedia(project, ref), bytes);
+  const fake = Buffer.from('RIFF0000WAVE');
+  const fakeRef = `media/${createHash('sha256').update(fake).digest('hex')}.webp`;
+  await writeFile(join(project, fakeRef), fake);
+  await assert.rejects(readMedia(project, fakeRef), /圖片格式無效/);
 });
 test('v1 role details accept legacy data and missing public downloads', () => {
   const data = fixture();
