@@ -5,17 +5,14 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      config-checksum: ${{ steps.checksums.outputs.config }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
@@ -23,15 +20,29 @@ jobs:
           node-version: 24
       - run: npm test
       - run: npm run build
-      - uses: actions/configure-pages@v6.0.0
+      - name: Record public configuration checksum
+        id: checksums
+        run: echo "config=$(sha256sum dist/data/site-config.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6.0.0
       - uses: actions/deploy-pages@v5.0.1
         id: deployment
       - name: Verify published site and artwork
         env:
           PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+          EXPECTED_CONFIG: ${{ needs.build.outputs.config-checksum }}
         run: |
           set -euo pipefail
           base="${PAGES_URL%/}"
@@ -39,8 +50,12 @@ jobs:
           get_page "$base/?revision=$GITHUB_SHA" | grep -F 'MofuStudio'
           get_page "$base/mofulink/?revision=$GITHUB_SHA" | grep -F 'MofuLink'
           get_page "$base/mofukiki/?revision=$GITHUB_SHA" | grep -F 'MofuKiki'
-          get_page "$base/data/site-config.json?revision=$GITHUB_SHA" | cmp - dist/data/site-config.json
-          node --input-type=module -e 'import {readFileSync} from "node:fs"; const c=JSON.parse(readFileSync("dist/data/site-config.json")); for (const key of ["studioLogo","linkLogo","kikiLogo","linkHero"]) if (c[key]) console.log(c[key]);' > "$RUNNER_TEMP/mofu-artwork"
+          config="$RUNNER_TEMP/mofu-site-config.json"
+          get_page "$base/data/site-config.json?revision=$GITHUB_SHA" > "$config"
+          printf '%s  %s\n' "$EXPECTED_CONFIG" "$config" | sha256sum -c -
+          jq -r '.studioLogo,.linkLogo,.kikiLogo,.linkHero | select(length > 0)' "$config" > "$RUNNER_TEMP/mofu-artwork"
           while IFS= read -r image; do
-            get_page "$base/$image" | cmp - "dist/$image"
+            get_page "$base/$image" > "$RUNNER_TEMP/mofu-artwork.png"
+            checksum="${image##*/}"
+            printf '%s  %s\n' "${checksum%.*}" "$RUNNER_TEMP/mofu-artwork.png" | sha256sum -c -
           done < "$RUNNER_TEMP/mofu-artwork"
