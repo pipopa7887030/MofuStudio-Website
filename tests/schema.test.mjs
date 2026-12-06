@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readMedia, validateData } from '../schema.mjs';
-import { MODES, makePrompt } from '../site/assets/prompt.js';
+import { DIALOGUE_MODES, MODES, makePrompt } from '../site/assets/prompt.js';
 
 function fixture() {
   const names = {config:'site-config',characters:'characters',changelog:'changelog',downloads:'downloads',guide:'guide'};
@@ -72,17 +72,33 @@ test('v1 role details accept legacy data and missing public downloads', () => {
   data.characters.characters[1].englishName = 2;
   assert.throws(() => validateData(data), /englishName/);
 });
-test('all GPT modes support blank optional fields and request output validation', () => {
-  for (const [mode, [label]] of Object.entries(MODES)) {
-    const prompt = makePrompt(mode);
+test('GPT prompts keep four modes and use only three dialogue submodes', () => {
+  assert.deepEqual(Object.keys(MODES), ['full','assets','dialogue','update']);
+  assert.deepEqual(Object.keys(DIALOGUE_MODES), ['full','fill','targeted']);
+  for (const [mode,[label]] of Object.entries(MODES)) {
+    const prompt = makePrompt(mode, {}, 'fill');
     assert.ok(prompt.includes(label));
+    assert.match(prompt, /全新對話/);
     assert.match(prompt, /Character Studio/);
+    assert.match(prompt, /DIALOGUE_WRITING\.md/);
     assert.match(prompt, /保留原角色 ID/);
-    assert.match(prompt, /角色 ZIP/);
     assert.match(prompt, /輸出前依工具包驗證/);
     assert.doesNotMatch(prompt, /undefined/);
+    if (mode !== 'dialogue') assert.doesNotMatch(prompt, /缺少及不足台詞補齊/);
   }
-  assert.match(makePrompt('dialogue', {name:'  阿星  '}), /角色名稱：阿星/);
+  assert.match(makePrompt('full'), /可匯入角色 ZIP/);
+  assert.match(makePrompt('assets'), /只有我要求封裝時/);
+  assert.match(makePrompt('update'), /同 ID 更新包/);
+  for (const [mode,[label]] of Object.entries(DIALOGUE_MODES)) {
+    const prompt = makePrompt('dialogue', {name:'  阿星  '}, mode);
+    assert.ok(prompt.includes(label));
+    assert.match(prompt, /角色名稱：阿星/);
+    assert.match(prompt, /單獨驗證 dialogues\.json/);
+    assert.match(prompt, /只有我另要求封裝/);
+  }
+  assert.match(makePrompt('dialogue', {}, 'fill'), /目前生效的台詞快照/);
+  assert.match(makePrompt('dialogue', {}, 'fill'), /每個變更事件須帶齊原有效台詞及追加句/);
+  assert.match(makePrompt('dialogue', {}, 'targeted'), /省略未指定事件與欄位/);
 });
 
 test('appearance accepts the built-in families and their native weights', () => {
