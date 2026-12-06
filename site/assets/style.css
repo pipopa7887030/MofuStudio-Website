@@ -215,3 +215,21 @@ html.ai-dialog-open { overflow: hidden; }
 .ai-icon { object-fit: contain; }
 .ai-item-name { display: inline-flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
 .ai-item-name .feature-icon { flex: none; width: 28px; height: 28px; margin: 0; border-radius: 8px; }
+
+/* MofuLink interface showcase */
+.experience { margin-block: 48px 32px; scroll-margin-top: 96px; }
+.experience-stage { width: min(100%, 460px); margin: 0 auto 24px; }
+.experience-art { position: relative; width: 74%; aspect-ratio: 1; margin-inline: auto; }
+.experience-pet, .experience-frame { display: block; width: 100%; height: 100%; object-fit: contain; }
+.experience-hit { position: absolute; left: 18%; width: 64%; padding: 0; border: 0; background: transparent; border-radius: 20px; cursor: pointer; touch-action: manipulation; }
+.experience-head { top: 5%; height: 54%; }
+.experience-body { bottom: 0; height: 41%; }
+.experience-hit:focus-visible { outline: 2px solid var(--purple); }
+.experience-dialogue { position: relative; aspect-ratio: 3; }
+.experience-line { position: absolute; inset: 15% 16%; display: grid; place-items: center; text-align: center; overflow: auto; overflow-wrap: anywhere; margin: 0; color: #452a5c; font-size: clamp(.82rem, 2.6vw, 1.1rem); line-height: 1.36; }
+.experience-windows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.experience-window { margin: 0; }
+.experience-window h3 { margin-top: 0; }
+.experience-window p { margin-bottom: 0; }
+.experience-screenshot { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: contain; }
+.experience-faq { margin-block: 36px 20px; overflow-wrap: anywhere; }

@@ -1,5 +1,6 @@
 import { DIALOGUE_MODES, MODES, makePrompt } from './prompt.js?v=studio-v1.1';
 import { applyAppearance } from './appearance.js';
+import { loadExperience, renderExperience, renderSmartScreen } from './experience.js';
 
 const root = new URL('../', import.meta.url);
 const url = (path = '') => new URL(path, root).href;
@@ -172,6 +173,13 @@ async function linkHome() {
       el('h2', '', isAI ? category.name : name), el('p', '', isAI ? category.summary : description)),
     url(`mofulink/features/#${id}`), 'feature-card');
   })));
+  const experience = renderExperience(await experienceData(), root);
+  if (experience) main.append(experience, el('section', 'panel', el('h2', '', '角色圖鑑'),
+    link('瀏覽角色圖鑑', url('mofulink/characters/'), 'button')));
+}
+
+function experienceData() {
+  return loadExperience(root, new URL(import.meta.url).search).catch(() => null);
 }
 
 function aiData() {
@@ -384,6 +392,8 @@ async function guide() {
   main.append(title('MOFULINK GUIDE', '使用指南'),
     ...sections.map((section, index) => accordion(section.title, section.paragraphs.map(text => el('p', '', text)), index === 0)),
     el('div', 'actions guide-community', community()));
+  const faq = renderSmartScreen((await experienceData())?.faq);
+  if (faq) main.append(faq);
 }
 async function changelog() {
   const { releases } = await data('changelog');
@@ -415,6 +425,7 @@ function appearanceSample() {
 const render = { brand, link: linkHome, features: featurePage, characters: characterPage, character: characterDetail, studio, guide, changelog, kiki, appearance: appearanceSample };
 try {
   await render[page]();
+  if (location.hash === '#interface-experience') document.getElementById('interface-experience')?.scrollIntoView();
 } catch (error) {
   console.error(error);
   main.replaceChildren(el('p', 'panel', '暫時無法讀取頁面資料，請重新整理或稍後再試。'));

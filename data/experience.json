@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "title": "介面展示與互動體驗",
+  "introduction": "點一下小紫音的頭部或身體，看看她的表情和台詞。也可以認識 MofuLink 的各個視窗。",
+  "pet": {
+    "name": "小紫音",
+    "normal": "media/0c311883c1d4b8db5ad366f0fc482d69cde7f7efcd76eef0454ec4b849b9405a.png",
+    "frame": "media/79b0d2c0fc11436f3572eb556e8d74896ae854b52fa0745d79d131c95a8b4f1f.png",
+    "idleLine": "小紫在這裡喔。",
+    "reactions": [
+      {
+        "id": "happy",
+        "target": "head",
+        "image": "media/2fcb350c9d3c40733e8ac3cba2bc28136f4cd62afb4bb461c1d22cf1499c3b1a.png",
+        "lines": [
+          "嘿嘿，摸摸頭！",
+          "好舒服呀。"
+        ],
+        "order": 0,
+        "enabled": true
+      },
+      {
+        "id": "shy",
+        "target": "head",
+        "image": "media/e769d61373a3a871aed9246dd4d6c2b9de530b54ab82b4628ce1e3913bb10bce.png",
+        "lines": [
+          "欸嘿，有點害羞呢。",
+          "頭髮會亂掉啦。"
+        ],
+        "order": 1,
+        "enabled": true
+      },
+      {
+        "id": "surprised",
+        "target": "body",
+        "image": "media/71d1cbb077d3cca1df6518b38311a5f30f3bf202474f16df2e687542903b3313.png",
+        "lines": [
+          "欸？怎麼啦？",
+          "咦，被戳到了。"
+        ],
+        "order": 2,
+        "enabled": true
+      },
+      {
+        "id": "pout",
+        "target": "body",
+        "image": "media/395f7e06f71fa761bf0d067164b65d03d2d133156192e71de49d2c4ae9ef0755.png",
+        "lines": [
+          "唔，癢癢的。",
+          "怎麼一直戳呀？"
+        ],
+        "order": 3,
+        "enabled": true
+      }
+    ]
+  },
+  "windows": [
+    {
+      "id": "desktop-pet",
+      "title": "桌寵本體",
+      "description": "直接與桌面的角色互動，也可以調整她的位置與大小。",
+      "image": "",
+      "order": 0,
+      "enabled": true
+    },
+    {
+      "id": "dialogue",
+      "title": "專屬對話框",
+      "description": "顯示角色台詞，搭配角色當下的表情與反應。",
+      "image": "",
+      "order": 1,
+      "enabled": true
+    },
+    {
+      "id": "ai",
+      "title": "AI 智慧輔助視窗",
+      "description": "查看簡短建議，或展開詳細教學了解判斷理由。",
+      "image": "",
+      "order": 2,
+      "enabled": true
+    },
+    {
+      "id": "manager",
+      "title": "主程式管理視窗",
+      "description": "管理 MofuLink 功能及切換目前使用的角色。",
+      "image": "",
+      "order": 3,
+      "enabled": true
+    },
+    {
+      "id": "appearance",
+      "title": "個人化設定",
+      "description": "調整角色及對話框的大小、文字顏色與顯示速度。",
+      "image": "",
+      "order": 4,
+      "enabled": true
+    }
+  ],
+  "faq": {
+    "enabled": true,
+    "question": "啟動 MofuLink 時，出現「Windows 已保護您的電腦」，該怎麼辦？",
+    "intro": "若程式尚未取得受 Windows 信任的程式碼簽章，或下載信譽尚未建立，Microsoft Defender SmartScreen 可能顯示這項提示。確認檔案來自管理者分享的官方下載管道，並核對檔案完整性與安全性後，才進行以下步驟。",
+    "steps": [
+      "點擊「其他資訊」。",
+      "核對應用程式名稱及發行者資訊。資訊不符或無法確認時，請停止並聯繫管理者。",
+      "確認無誤後，點擊「仍要執行」。"
+    ],
+    "precaution": "請保持 Windows Defender 與防火牆開啟。",
+    "alert": "若防毒軟體明確偵測到病毒、木馬或其他惡意程式，請勿執行，並聯繫管理者確認。"
+  }
+}

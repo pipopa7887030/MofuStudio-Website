@@ -56,7 +56,7 @@ function root(value, name, key) {
   if (value.schemaVersion !== 1) fail(name, '不支援的資料版本');
 }
 
-export function validateData({ config, characters, changelog, downloads, guide, ai, center }) {
+export function validateData({ config, characters, changelog, downloads, guide, ai, center, experience }) {
   const refs = new Set();
   const logoFields = ['studioLogo','linkLogo','kikiLogo','linkHero'];
   root(config, 'site-config', ['siteUrl', 'discordUrl', 'appearance', ...logoFields]);
@@ -120,6 +120,7 @@ export function validateData({ config, characters, changelog, downloads, guide, 
   }
   if (ai !== undefined) validateAI(ai, refs);
   if (center !== undefined) validateDownloadCenter(center, config, refs);
+  if (experience !== undefined) validateExperience(experience, refs);
   return refs;
 }
 
@@ -237,4 +238,60 @@ export async function readMedia(project, ref) {
   if (!signatures[match[2]].some(signature => bytes.subarray(0, signature.length).equals(signature))) fail(ref, '圖片格式無效');
   if (match[2] === 'webp' && bytes.toString('ascii', 8, 12) !== 'WEBP') fail(ref, '圖片格式無效');
   return bytes;
+}
+
+// public-experience
+function validateExperience(value, refs) {
+  const name = 'experience';
+  root(value, name, ['enabled','title','introduction','pet','windows','faq']);
+  publication(value.enabled, name);
+  string(value.title, name + '.title', 120, value.enabled);
+  string(value.introduction, name + '.introduction', 500, value.enabled);
+  const pet = value.pet;
+  object(pet, name + '.pet', ['name','normal','frame','idleLine','reactions']);
+  string(pet.name, name + '.pet.name', 120, Boolean(pet.normal));
+  string(pet.idleLine, name + '.pet.idleLine', 120);
+  if (Boolean(pet.normal) !== Boolean(pet.frame)) fail(name, '桌寵立繪及對話框素材請同時提供');
+  for (const key of ['normal','frame']) media(pet[key], name + '.pet.' + key, refs);
+
+  function checkRows(rows, field, fields, check) {
+    const ids = new Set();
+    for (const [index, row] of array(rows, field).entries()) {
+      const path = field + '[' + index + ']';
+      object(row, path, ['id','image','order','enabled',...fields]);
+      if (typeof row.id !== 'string' || !idPattern.test(row.id) || ids.has(row.id)) fail(path, 'ID 無效或重複');
+      ids.add(row.id);
+      publication(row.enabled, path);
+      if (!Number.isSafeInteger(row.order) || row.order < 0) fail(path, '排序無效');
+      media(row.image, path + '.image', refs);
+      check(row, path);
+    }
+  }
+  checkRows(pet.reactions, name + '.pet.reactions', ['target','lines'], (row, path) => {
+    if (!['head','body'].includes(row.target)) fail(path, '需指定頭部或身體');
+    if (row.enabled && (!row.image || !row.lines?.length || !pet.normal)) fail(path, '啟用反應需要桌寵、表情及台詞');
+    for (const line of array(row.lines, path + '.lines')) string(line, path + '.lines', 120, true);
+  });
+  checkRows(value.windows, name + '.windows', ['title','description'], (row, path) => {
+    string(row.title, path + '.title', 120, row.enabled);
+    string(row.description, path + '.description', 400, row.enabled);
+  });
+
+  const faq = value.faq;
+  object(faq, name + '.faq', ['enabled','question','intro','steps','precaution','alert']);
+  publication(faq.enabled, name + '.faq');
+  for (const key of ['question','intro','precaution','alert']) string(faq[key], name + '.faq.' + key, 800, faq.enabled);
+  const steps = array(faq.steps, name + '.faq.steps');
+  if (faq.enabled && !steps.length) fail(name + '.faq', '啟用 FAQ 需要操作步驟');
+  for (const step of steps) string(step, name + '.faq.steps', 400, true);
+}
+
+export function publicExperience(data) {
+  const enabled = data.enabled;
+  const pet = enabled ? data.pet : {name:'',normal:'',frame:'',idleLine:'',reactions:[]};
+  const select = rows => rows.filter(row => row.enabled).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id, 'en'));
+  return {...data,
+    title: enabled ? data.title : '', introduction: enabled ? data.introduction : '',
+    pet: {...pet, reactions: select(pet.reactions)}, windows: enabled ? select(data.windows) : [],
+    faq: data.faq.enabled ? data.faq : {enabled:false,question:'',intro:'',steps:[],precaution:'',alert:''}};
 }

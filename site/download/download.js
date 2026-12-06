@@ -1,3 +1,4 @@
+import {loadExperience,renderSmartScreen} from '../assets/experience.js';
 import {applyAppearance} from '../assets/appearance.js';
 const root=new URL('../',import.meta.url);
 const get=async path=>{const r=await fetch(new URL(path,root),{cache:'no-store'});if(!r.ok)throw Error(path);return r.json()};
@@ -24,3 +25,5 @@ try{
  const links=el('div','dc-links');if(p.id==='mofulink')links.append(anchor('更新紀錄',new URL('mofulink/changelog/',root).href),anchor('使用指南',new URL('mofulink/guide/',root).href));if(['mofulink','mofukiki'].includes(p.id))links.append(anchor('產品介紹',new URL(p.id+'/',root).href));card.append(history,links);return card;
  });document.querySelector('#products').replaceChildren(...cards);
 }catch(e){document.querySelector('#products').textContent='暫時無法載入下載資訊，請稍後重新整理。';console.error(e)}
+const faq=renderSmartScreen((await loadExperience(root,new URL(import.meta.url).search).catch(()=>null))?.faq);
+if(faq)document.querySelector('.dc-main').append(faq);

@@ -2,11 +2,11 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { publicDownloadCenter, readMedia, validateData } from './schema.mjs';
+import { publicDownloadCenter, publicExperience, readMedia, validateData } from './schema.mjs';
 import { activeFontAssets } from './site/assets/appearance.js';
 
 const project = fileURLToPath(new URL('./', import.meta.url));
-const names = { config: 'site-config', characters: 'characters', changelog: 'changelog', downloads: 'downloads', guide: 'guide', ai: 'ai-features', center: 'download-center' };
+const names = { config: 'site-config', characters: 'characters', changelog: 'changelog', downloads: 'downloads', guide: 'guide', ai: 'ai-features', center: 'download-center', experience: 'experience' };
 const files = Object.fromEntries(await Promise.all(Object.entries(names).map(async ([key, name]) =>
   [key, JSON.parse(await readFile(join(project, 'data', name + '.json'), 'utf8'))])));
 validateData(files);
@@ -14,6 +14,7 @@ files.characters.characters = files.characters.characters.filter(role => role.pu
 files.changelog.releases = files.changelog.releases.filter(release => release.published);
 files.ai.features = files.ai.features.filter(feature => feature.published && !feature.draft);
 files.center = publicDownloadCenter(files.center);
+files.experience = publicExperience(files.experience);
 const refs = validateData(files);
 const out = resolve(project, 'dist');
 await rm(out, { recursive: true, force: true });
@@ -24,8 +25,14 @@ try {
   const stylesheet = await readFile(join(out, 'assets', 'style.css'));
   const script = await readFile(join(out, 'assets', 'site.js'));
   const styleVersion = createHash('sha256').update(stylesheet).digest('hex').slice(0, 16);
-  const aiVersion = createHash('sha256').update(script).update(JSON.stringify(files.ai)).digest('hex').slice(0, 16);
-  for (const route of ['mofulink/index.html', 'mofulink/features/index.html']) {
+  const experienceScript = await readFile(join(out, 'assets', 'experience.js'));
+  const experienceVersion = createHash('sha256').update(experienceScript).digest('hex').slice(0, 16);
+  for (const path of ['assets/site.js', 'download/download.js']) {
+    const file = join(out, path);
+    await writeFile(file, (await readFile(file, 'utf8')).replace('experience.js', 'experience.js?v=' + experienceVersion));
+  }
+  const aiVersion = createHash('sha256').update(script).update(experienceVersion).update(JSON.stringify([files.ai, files.experience])).digest('hex').slice(0, 16);
+  for (const route of ['mofulink/index.html', 'mofulink/features/index.html', 'mofulink/guide/index.html']) {
     const page = join(out, route);
     const html = await readFile(page, 'utf8');
     await writeFile(page, html
@@ -35,7 +42,7 @@ try {
   const downloadPage = join(out, 'download', 'index.html');
   const downloadScript = await readFile(join(out, 'download', 'download.js'));
   const downloadCSS = await readFile(join(out, 'download', 'download.css'));
-  const centerVersion = createHash('sha256').update(downloadScript).update(JSON.stringify(files.center)).digest('hex').slice(0, 16);
+  const centerVersion = createHash('sha256').update(downloadScript).update(JSON.stringify([files.center, files.experience])).digest('hex').slice(0, 16);
   const downloadStyleVersion = createHash('sha256').update(downloadCSS).digest('hex').slice(0, 16);
   const downloadHTML = await readFile(downloadPage, 'utf8');
   await writeFile(downloadPage, downloadHTML

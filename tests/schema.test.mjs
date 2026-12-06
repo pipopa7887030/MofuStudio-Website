@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { publicDownloadCenter, readMedia, validateData } from '../schema.mjs';
+import { publicDownloadCenter, publicExperience, readMedia, validateData } from '../schema.mjs';
 import { DIALOGUE_MODES, MODES, makePrompt } from '../site/assets/prompt.js';
 
 function fixture() {
@@ -156,4 +156,20 @@ test('download center preserves commissioned links and filters drafts and privat
   first.latestReleaseId = original.id;
   first.releases[0].installer.url = 'https://drive.google.com/drive/folders/example';
   assert.throws(()=>validateData(data),/Google Drive/);
+});
+
+test('experience independently hides private rows, assets and sections', () => {
+  const experience = JSON.parse(readFileSync(new URL('../data/experience.json', import.meta.url), 'utf8'));
+  const privateImage = 'media/' + 'a'.repeat(64) + '.png';
+  const draft = {id:'draft',title:'',description:'',enabled:false,order:0,image:privateImage};
+  experience.windows.unshift(draft);
+  const files = {...fixture(), experience};
+  assert.ok(validateData(files).has(privateImage));
+  const publicData = publicExperience(experience);
+  assert.equal(publicData.windows.length, 5);
+  assert.equal(experience.windows.length, 6);
+  assert.ok(!validateData({...files, experience:publicData}).has(privateImage));
+  assert.ok(publicExperience({...experience, enabled:false}).faq.enabled);
+  assert.equal(publicExperience({...experience, enabled:false}).pet.normal, '');
+  assert.throws(() => validateData({...files,experience:{...experience,windows:[draft,draft]}}), /ID/);
 });
