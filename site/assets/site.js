@@ -1,4 +1,4 @@
-import { MODES, makePrompt } from './prompt.js';
+import { DIALOGUE_MODES, MODES, makePrompt } from './prompt.js?v=studio-v1.1';
 import { applyAppearance } from './appearance.js';
 
 const root = new URL('../', import.meta.url);
@@ -319,10 +319,10 @@ async function studio() {
   const { toolkit } = await data('downloads');
   const steps = [
     '準備 Character Studio 工具包。首次使用請到本頁底部下載。',
-    '準備角色圖片，最少只需要一張普通立繪。',
+    '製作角色 ZIP 時準備至少一張普通立繪。只寫台詞時，準備角色設定或現有台詞。',
     '使用下方 GPT 指令產生器。',
     '上傳工具包與素材至 ChatGPT，再貼上指令。',
-    '下載完成的角色 ZIP 並匯入 MofuLink。'
+    '按所選類型取得成果。完整角色 ZIP 可匯入 MofuLink，台詞 JSON 可獨立驗證及交付。'
   ];
   main.append(title('CHARACTER STUDIO', '角色創作工坊'),
     el('section', 'panel', el('h2', '', '簡單五步，完成創作'), el('ol', 'steps', ...steps.map(step => el('li', '', step)))));
@@ -332,6 +332,14 @@ async function studio() {
     option.value = key;
     mode.append(option);
   }
+  const dialogueMode = el('select', '');
+  for (const [key, [name]] of Object.entries(DIALOGUE_MODES)) {
+    const option = el('option', '', name);
+    option.value = key;
+    dialogueMode.append(option);
+  }
+  const dialogueLabel = el('label', '', '台詞製作方式', dialogueMode);
+  const dialogueSection = el('div', '', dialogueLabel);
   const fields = [
     ['name', '角色名稱'], ['species', '角色種族'], ['personality', '角色性格'], ['voice', '說話風格']
   ].map(([key, name]) => {
@@ -343,8 +351,12 @@ async function studio() {
   const preview = el('textarea', 'prompt');
   preview.readOnly = true;
   preview.rows = 11;
-  const refresh = () => { preview.value = makePrompt(mode.value, Object.fromEntries(fields.map(([key, input]) => [key, input.value]))); };
+  const refresh = () => {
+    dialogueSection.hidden = dialogueMode.disabled = mode.value !== 'dialogue';
+    preview.value = makePrompt(mode.value, Object.fromEntries(fields.map(([key, input]) => [key, input.value])), dialogueMode.value);
+  };
   mode.addEventListener('change', refresh);
+  dialogueMode.addEventListener('change', refresh);
   fields.forEach(([, input]) => input.addEventListener('input', refresh));
   refresh();
   const copy = el('button', 'button', '一鍵複製');
@@ -360,7 +372,7 @@ async function studio() {
       feedback.textContent = document.execCommand('copy') ? '已複製指令。' : '已選取指令，可使用鍵盤複製。';
     }
   });
-  main.append(el('section', 'panel', el('h2', '', 'GPT 指令產生器'), el('label', '', '製作類型', mode),
+  main.append(el('section', 'panel', el('h2', '', 'GPT 指令產生器'), el('label', '', '製作類型', mode), dialogueSection,
     el('div', 'fields', ...fields.map(([, , label]) => label)), el('label', '', '指令預覽', preview),
     el('div', 'actions', copy, external('開啟 ChatGPT', 'https://chatgpt.com/', 'button ghost'), feedback)));
   main.append(el('section', 'panel', el('h2', '', toolkit.name),
