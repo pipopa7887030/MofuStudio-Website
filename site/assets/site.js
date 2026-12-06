@@ -175,10 +175,10 @@ function linkHome() {
 function featurePage() {
   main.append(title('MOFULINK FEATURES', '功能介紹'), el('div', 'feature-grid', ...features.map(([id, icon, heading, , items]) => {
     if (id === 'coach') {
-      const card = el('details', 'feature-card accordion',
-        el('summary', '', icon + '　' + heading),
+      const card = el('details', 'feature-card accordion ai-feature-card',
+        el('summary', '', el('span', 'feature-icon', icon), el('h2', '', heading)),
         el('div', 'accordion-body', ...aiFeatures.map(([key, symbol, name, description, points]) =>
-          el('details', 'accordion', el('summary', '', name),
+          el('details', 'accordion ai-feature-item', el('summary', '', name),
             el('div', 'accordion-body', el('p', '', description),
               el('ul', '', ...points.map(point => el('li', '', point))))))));
       card.id = id;
