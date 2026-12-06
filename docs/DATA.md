@@ -23,6 +23,20 @@
 
 靜態建置只公開選定字體所需的 WOFF2 及授權。私人管理工具使用官網原始碼中的全部核准字體做本機預覽。
 
+## AI 智慧輔助
+
+`ai-features.json` 使用版本 1，包括 `category` 與 `features`。
+
+| 欄位 | 意義 |
+| --- | --- |
+| `category.name`、`category.icon`、`category.summary` | 主分類名稱、可選圖片路徑及首頁簡介。空圖示保留原菱形。 |
+| `category.highlights`、`category.exploreLabel` | 功能介紹頁主卡片的功能特點，依陣列順序顯示。探索按鈕文字可編輯。 |
+| `features[].id`、`order` | 唯一且穩定的 ID。非負整數排序，同值按 ID 排列。 |
+| `features[].name`、`summary`、`description`、`icon` | 功能名稱、簡介、每行一項的詳細功能特點，以及可選圖片路徑。 |
+| `features[].published`、`draft` | 只有選為公開且未標為草稿的功能及其必要圖片會發佈。草稿旗標可省略。 |
+
+建置會在 MofuLink 首頁與功能介紹頁產生 CSS 雜湊版本，以及由 JavaScript 與公開 AI 資料共同決定的版本。瀏覽器以相同資料版本參數讀取 AI JSON。純資料發布可更新版本，前台程式碼會沿用。
+
 ## 角色
 
 | 欄位 | 意義 |
@@ -42,6 +56,10 @@
 版本紀錄含 `version`、`date`、`title`、`added`、`improved`、`fixed`、`published`。更新內容是字串陣列；版本紀錄依發布日期由新到舊。日期格式採 `YYYY-MM-DD`。工具包下載網址未提供時可留空；提供時須填工具包版本及日期。
 
 下載使用 `https://drive.google.com/file/d/<ID>/view` 或帶單一檔案 ID 的 Drive `/open`、`/uc` 分享格式。公開資料僅適用角色 ZIP 和工具包。資料檢查能驗證網址格式，公開分享權限應用無痕視窗另行確認。公開文字欄位採純文字。
+
+## 獨立下載中心
+
+`download-center.json` 的版本、產品、可見性及連結規格見 [下載中心交接](../DOWNLOAD-CENTER.md)。
 
 ## 圖片
 

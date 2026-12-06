@@ -56,7 +56,7 @@ function root(value, name, key) {
   if (value.schemaVersion !== 1) fail(name, '不支援的資料版本');
 }
 
-export function validateData({ config, characters, changelog, downloads, guide }) {
+export function validateData({ config, characters, changelog, downloads, guide, ai, center }) {
   const refs = new Set();
   const logoFields = ['studioLogo','linkLogo','kikiLogo','linkHero'];
   root(config, 'site-config', ['siteUrl', 'discordUrl', 'appearance', ...logoFields]);
@@ -118,7 +118,110 @@ export function validateData({ config, characters, changelog, downloads, guide }
     string(section.title, 'guide.title', 120, true);
     for (const paragraph of array(section.paragraphs, 'paragraphs')) string(paragraph, 'guide.paragraph', 2000, true);
   }
+  if (ai !== undefined) validateAI(ai, refs);
+  if (center !== undefined) validateDownloadCenter(center, config, refs);
   return refs;
+}
+
+// public-ai-features
+// public-ai-category
+function validateAI(ai, refs) {
+  root(ai, 'ai-features', ['category','features']);
+  const category = ai.category;
+  object(category, 'ai-features.category', ['name','icon','summary','highlights','exploreLabel']);
+  string(category.name, 'ai-features.category.name', 120, true);
+  string(category.summary, 'ai-features.category.summary', 300, true);
+  string(category.exploreLabel, 'ai-features.category.exploreLabel', 120, true);
+  media(category.icon, 'ai-features.category.icon', refs);
+  for (const point of array(category.highlights, 'ai-features.category.highlights')) {
+    string(point, 'ai-features.category.highlights', 300, true);
+  }
+  const ids = new Set();
+  for (const [index, feature] of array(ai.features, 'ai-features.features').entries()) {
+    const name = `ai-features[${index}]`;
+    object(feature, name, ['id','name','summary','description','icon','order','published','draft']);
+    if (typeof feature.id !== 'string' || !idPattern.test(feature.id) || ids.has(feature.id)) fail(name, '功能 ID 無效或重複');
+    ids.add(feature.id);
+    publication(feature.published, name);
+    if (feature.draft !== undefined) publication(feature.draft, name + '.draft');
+    if (!Number.isSafeInteger(feature.order) || feature.order < 0) fail(name, '排序無效');
+    if (feature.published && !feature.draft) {
+      string(feature.name, name + '.name', 120, true);
+      string(feature.summary, name + '.summary', 300, true);
+      string(feature.description, name + '.description', 8000, true);
+      media(feature.icon, name + '.icon', refs);
+    }
+  }
+}
+
+// public-download-center
+function validateDownloadCenter(center, config, refs) {
+  root(center, 'download-center', ['products']);
+  const products = new Set();
+  for (const product of array(center.products, 'download-center.products')) {
+    const name = 'download-center.product';
+    object(product, name, ['id','name','subtitle','description','logoKey','logo','system','published','status','latestReleaseId','releases']);
+    if (typeof product.id !== 'string' || !idPattern.test(product.id) || products.has(product.id)) fail(name, '產品 ID 無效或重複');
+    products.add(product.id);
+    if (!['development','released'].includes(product.status) || !['studioLogo','linkLogo','kikiLogo'].includes(product.logoKey)) fail(name, '產品狀態或 LOGO 欄位無效');
+    publication(product.published, name);
+    string(product.name, name + '.name', 120, product.published);
+    string(product.subtitle, name + '.subtitle', 180);
+    string(product.description ?? '', name + '.description', 2000);
+    string(product.system, name + '.system', 500);
+    if (product.logo && !mediaPattern.test(product.logo)) fail(name, '產品 LOGO 無效');
+    if (product.published) {
+      const logo = product.logo || config[product.logoKey];
+      if (!logo) fail(name, '公開產品需要 LOGO');
+      media(logo, name + '.logo', refs);
+    }
+    const releases = new Set(), versions = new Set(), visible = new Set();
+    for (const item of array(product.releases, name + '.releases')) {
+      const release = name + '.release';
+      object(item, release, ['id','version','date','published','notes','installer','portable']);
+      if (typeof item.id !== 'string' || !idPattern.test(item.id) || releases.has(item.id)) fail(release, '版本 ID 無效或重複');
+      releases.add(item.id);
+      publication(item.published, release);
+      const publicRelease = product.published && product.status === 'released' && item.published;
+      const legacy = product.id === 'mofulink' && item.id === 'current';
+      version(item.version, release, publicRelease && !legacy);
+      date(item.date, release, publicRelease && !legacy);
+      if (item.version) {
+        const key = item.version.toLowerCase();
+        if (versions.has(key)) fail(release, '版本號重複');
+        versions.add(key);
+      }
+      for (const note of array(item.notes ?? [], release + '.notes')) string(note, release + '.notes', 1000, true);
+      let assetCount = 0;
+      for (const asset of [item.installer,item.portable]) {
+        if (asset === null) continue;
+        object(asset, release, ['url','published','size']);
+        publication(asset.published, release);
+        const publicAsset = publicRelease && asset.published;
+        if (publicAsset || asset.url !== '') {
+          if (typeof asset.url !== 'string' || !asset.url.startsWith('https://') || /[\\\s]/.test(asset.url)) fail(release, '下載網址須為 HTTPS');
+          const parsed = https(asset.url, release);
+          if (parsed.hostname === 'drive.google.com') drive(asset.url, release, true);
+        }
+        string(asset.size, release + '.size', 80, publicAsset && !legacy);
+        if (publicAsset) assetCount++;
+      }
+      if (publicRelease && !assetCount) fail(release, '公開版本需要公開的下載檔案');
+      if (publicRelease) visible.add(item.id);
+    }
+    if (product.latestReleaseId !== null && !releases.has(product.latestReleaseId) ||
+        visible.size && !visible.has(product.latestReleaseId)) fail(name, '最新版本須指向有效公開版本');
+  }
+}
+
+export function publicDownloadCenter(center) {
+  return {schemaVersion: 1, products: center.products.filter(product => product.published).map(product => {
+    const releases = product.status === 'released' ? product.releases.filter(release => release.published).map(release => ({
+      ...release, installer: release.installer?.published ? release.installer : null,
+      portable: release.portable?.published ? release.portable : null
+    })) : [];
+    return {...product, latestReleaseId: releases.length ? product.latestReleaseId : null, releases};
+  })};
 }
 
 export async function readMedia(project, ref) {

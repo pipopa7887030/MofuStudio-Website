@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readMedia, validateData } from '../schema.mjs';
+import { publicDownloadCenter, readMedia, validateData } from '../schema.mjs';
 import { MODES, makePrompt } from '../site/assets/prompt.js';
 
 function fixture() {
@@ -21,6 +21,26 @@ test('published role, default site and toolkit specifications', () => {
   const data = fixture();
   data.characters.characters = [role];
   assert.doesNotThrow(() => validateData(data));
+});
+test('public AI records validate their text and icon; private drafts do not expose icon refs', () => {
+  const data = fixture();
+  const seed = JSON.parse(readFileSync(new URL('../data/ai-features.json', import.meta.url), 'utf8'));
+  const icon = 'media/' + 'e'.repeat(64) + '.png';
+  const draft = {id:'pending', name:'', summary:'', description:'', icon, order:1, published:false};
+  data.ai = {...seed, features:[...seed.features,draft]};
+  assert.equal(validateData(data).has(icon), false);
+  draft.published = true;
+  assert.throws(() => validateData(data), /ai-features.*name/);
+  draft.draft = true;
+  assert.equal(validateData(data).has(icon), false);
+  Object.assign(draft,{name:'第二項驗收功能',summary:'簡介',description:'說明'});
+  draft.draft = false;
+  assert.ok(validateData(data).has(icon));
+  data.ai.category = {...seed.category, icon, highlights:['第一項', '第二項']};
+  assert.ok(validateData(data).has(icon));
+  assert.throws(() => validateData({...data, ai:{...data.ai, category:{...data.ai.category, highlights:['']}}}), /highlights/);
+  draft.id = seed.features[0].id;
+  assert.throws(() => validateData(data), /重複/);
 });
 test('rejects duplicate IDs, future schemas and additional private fields', () => {
   for (const update of [
@@ -95,4 +115,29 @@ test('appearance accepts the built-in families and their native weights', () => 
     data.config.appearance = {font:'xiaolai',weight:400,spacing:0,size:100,...overrides};
     assert.throws(() => validateData(data),/網站外觀/);
   }
+});
+
+test('download center preserves commissioned links and filters drafts and private assets', () => {
+  const data = fixture();
+  const center = JSON.parse(readFileSync(new URL('../data/download-center.json', import.meta.url), 'utf8'));
+  data.config.linkLogo = 'media/' + 'a'.repeat(64) + '.png';
+  data.config.kikiLogo = 'media/' + 'b'.repeat(64) + '.png';
+  const first = center.products[0];
+  const original = structuredClone(first.releases[0]);
+  first.releases.push({
+    id:'example-draft', version:'', date:'', published:false,
+    installer:{url:'https://example.invalid/draft.zip',published:false,size:''},portable:null
+  });
+  first.releases[0].portable.published = false;
+  data.center = center;
+  validateData(data);
+  const projected = publicDownloadCenter(center);
+  assert.deepEqual(projected.products[0].releases[0].installer,original.installer);
+  assert.equal(projected.products[0].releases[0].portable,null);
+  assert.equal(projected.products[0].releases.length,1);
+  first.latestReleaseId = 'example-draft';
+  assert.throws(()=>validateData(data),/最新版本/);
+  first.latestReleaseId = original.id;
+  first.releases[0].installer.url = 'https://drive.google.com/drive/folders/example';
+  assert.throws(()=>validateData(data),/Google Drive/);
 });
