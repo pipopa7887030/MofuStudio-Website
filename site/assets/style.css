@@ -153,11 +153,11 @@ input, select, textarea { width: 100%; min-width: 0; padding: .65rem .75rem; bor
 .ai-disclosure[open] > summary::after { transform: rotate(-135deg); }
 .ai-disclosure > summary:focus-visible { outline-offset: -4px; }
 .ai-summary { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.ai-group-title { font-size: calc(var(--text-scale, 1) * 1.26rem); }
-.ai-summary .feature-icon { margin: 0; }
-.ai-summary .feature-icon { flex: none; object-fit: contain; }
-.ai-group { scroll-margin-top: 15px; }
-.ai-group > .accordion-body { display: grid; gap: 8px; padding-inline: 12px; }
+.ai-summary .feature-icon { flex: none; object-fit: contain; margin: 0; }
+.ai-group > summary { display: block; position: relative; padding: 0; }
+.ai-group > summary::after { position: absolute; right: 4px; bottom: .65em; }
+.ai-group-title > span:last-child { display: block; padding-inline-end: 20px; }
+.ai-group > .accordion-body { display: grid; gap: 8px; padding: 0; }
 .ai-disclosure:not(.ai-group) > summary { padding: 10px 12px; }
 .ai-disclosure:not(.ai-group) .accordion-body { padding-inline: 14px; }
 .ai-disclosure ul { padding-inline-start: 1.3em; margin-block: 0; }
@@ -211,3 +211,18 @@ body[data-page=kiki] #header, body[data-page=kiki] #footer { background: #34234b
 }
 
 @media (prefers-reduced-motion: reduce) { .entry-card { transition: none; } }
+
+
+/* AI feature card: match the surrounding feature cards without changing other accordions. */
+.feature-card.ai-feature-card { margin-bottom: 0; }
+.ai-feature-card > summary { display: block; position: relative; padding: 0; list-style: none; }
+.ai-feature-card > summary::-webkit-details-marker { display: none; }
+.ai-feature-card > summary::after { content: ''; position: absolute; right: 4px; bottom: .9em; width: 9px; height: 9px; border-right: 2px solid var(--purple); border-bottom: 2px solid var(--purple); transform: rotate(45deg); }
+.ai-feature-card[open] > summary::after { transform: rotate(225deg); }
+.ai-feature-card > summary h2 { padding-right: 24px; }
+.ai-feature-card > .accordion-body { padding: 0; }
+.ai-feature-card .ai-feature-item { margin: 0 0 8px; border-radius: 12px; box-shadow: none; }
+.ai-feature-card .ai-feature-item:last-child { margin-bottom: 0; }
+.ai-feature-card .ai-feature-item > summary { padding: 12px 14px; }
+.ai-feature-card .ai-feature-item > .accordion-body { padding: 0 14px 12px; }
+.ai-feature-card .ai-feature-item ul { padding-inline-start: 1.3em; margin-bottom: 0; }

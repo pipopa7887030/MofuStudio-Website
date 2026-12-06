@@ -14,7 +14,7 @@ const navigation = [
 ];
 const features = [
   ['companion', '♡', '桌面陪伴', '讓喜歡的角色陪你度過日常。', ['日常互動及豐富表情', '桌寵模式及固定立繪模式', '角色大小及透明度調整', '專屬對話框與文字設定', '個別角色外觀記憶']],
-  ['coach', '◇', 'AI 智慧輔助', '在活動中提供分析、建議與教學。'],
+  ['coach', '◇', 'AI 智慧輔助', '探索更多智慧功能，讓陪伴不只於日常。'],
   ['creation', '✦', '角色創作', '把自己的故事帶進桌面。', ['自訂角色 ZIP 匯入及更新', '專屬性格及互動台詞', '自訂基本表情及特殊立繪', '個人化對話框', 'Character Studio 創作工具']]
 ];
 
@@ -150,7 +150,7 @@ function brand() {
     el('p', 'eyebrow', 'A LITTLE WORLD OF COMPANIONS'), el('h1', '', 'MofuStudio'),
     el('p', 'intro', '讓可愛的陪伴，走進你的日常。')));
   const links = [
-    ['mofulink/', 'MofuLink', 'DESKTOP COMPANION', 'Windows 桌寵與 AI 智慧輔助，陪伴你的日常與學習。', 'entry-card-light', config.linkLogo],
+    ['mofulink/', 'MofuLink', 'DESKTOP COMPANION', 'Windows 桌寵與 AI 智慧輔助，陪你度過日常，探索更多可能。', 'entry-card-light', config.linkLogo],
     ['mofukiki/', 'MofuKiki', 'LIVE2D COMPANION', '正在開發的 Live2D 桌面陪伴計畫，讓每一次相遇多一點生命力。', 'entry-card-dark', config.kikiLogo]
   ];
   main.append(el('div', 'entry-cards', ...links.map(([path, name, kicker, description, style, logo]) =>
@@ -185,9 +185,9 @@ async function featurePage() {
         item.classList.add('ai-disclosure');
         return item;
       });
-      const group = accordion(el('span', 'ai-summary', el('span', 'feature-icon', icon), el('span', 'ai-group-title', heading)),
-        sections, hash === id || sections.some(item => item.open));
-      group.classList.add('ai-disclosure', 'ai-group');
+      const headingContent = el('h2', 'ai-group-title', el('span', 'feature-icon', icon), el('span', '', heading));
+      const group = accordion(headingContent, sections, hash === id || sections.some(item => item.open));
+      group.classList.add('feature-card', 'ai-disclosure', 'ai-group');
       group.id = id;
       return group;
     }
