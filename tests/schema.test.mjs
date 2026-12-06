@@ -22,6 +22,20 @@ test('published role, default site and toolkit specifications', () => {
   data.characters.characters = [role];
   assert.doesNotThrow(() => validateData(data));
 });
+test('public AI records validate their text and icon; private drafts do not expose icon refs', () => {
+  const data = fixture();
+  const seed = JSON.parse(readFileSync(new URL('../data/ai-features.json', import.meta.url), 'utf8'));
+  const icon = 'media/' + 'e'.repeat(64) + '.png';
+  const draft = {id:'pending', name:'', summary:'', description:'', icon, order:1, published:false};
+  data.ai = {...seed, features:[...seed.features,draft]};
+  assert.equal(validateData(data).has(icon), false);
+  draft.published = true;
+  assert.throws(() => validateData(data), /ai-features.*name/);
+  Object.assign(draft,{name:'第二項驗收功能',summary:'簡介',description:'說明'});
+  assert.ok(validateData(data).has(icon));
+  draft.id = seed.features[0].id;
+  assert.throws(() => validateData(data), /重複/);
+});
 test('rejects duplicate IDs, future schemas and additional private fields', () => {
   for (const update of [
     data => { data.characters.characters = [role, role]; },

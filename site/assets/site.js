@@ -14,7 +14,7 @@ const navigation = [
 ];
 const features = [
   ['companion', '♡', '桌面陪伴', '讓喜歡的角色陪你度過日常。', ['日常互動及豐富表情', '桌寵模式及固定立繪模式', '角色大小及透明度調整', '專屬對話框與文字設定', '個別角色外觀記憶']],
-  ['coach', '◇', '日麻 AI 教練', '在每一巡裡理解更多選擇。', ['即時打法及出牌建議', '進攻與防守分析', '大牌發展及局勢判斷', '三人及四人麻將', '詳細教學及角色互動']],
+  ['coach', '◇', 'AI 智慧輔助', '在活動中提供分析、建議與教學。'],
   ['creation', '✦', '角色創作', '把自己的故事帶進桌面。', ['自訂角色 ZIP 匯入及更新', '專屬性格及互動台詞', '自訂基本表情及特殊立繪', '個人化對話框', 'Character Studio 創作工具']]
 ];
 
@@ -150,7 +150,7 @@ function brand() {
     el('p', 'eyebrow', 'A LITTLE WORLD OF COMPANIONS'), el('h1', '', 'MofuStudio'),
     el('p', 'intro', '讓可愛的陪伴，走進你的日常。')));
   const links = [
-    ['mofulink/', 'MofuLink', 'DESKTOP COMPANION', 'Windows 桌寵與日麻 AI 教練，陪你度過日常，也陪你練習每一局。', 'entry-card-light', config.linkLogo],
+    ['mofulink/', 'MofuLink', 'DESKTOP COMPANION', 'Windows 桌寵與 AI 智慧輔助，陪伴你的日常與學習。', 'entry-card-light', config.linkLogo],
     ['mofukiki/', 'MofuKiki', 'LIVE2D COMPANION', '正在開發的 Live2D 桌面陪伴計畫，讓每一次相遇多一點生命力。', 'entry-card-dark', config.kikiLogo]
   ];
   main.append(el('div', 'entry-cards', ...links.map(([path, name, kicker, description, style, logo]) =>
@@ -168,14 +168,35 @@ function linkHome() {
     link(el('div', '', el('span', 'feature-icon', icon), el('h2', '', name), el('p', '', description)),
       url(`mofulink/features/#${id}`), 'feature-card'))));
 }
-function featurePage() {
-  main.append(title('MOFULINK FEATURES', '功能介紹'), el('div', 'feature-grid', ...features.map(([id, icon, heading, , items]) => {
+async function featurePage() {
+  const { features: aiFeatures } = await data('ai-features').catch(() => ({features: []}));
+  const visible = aiFeatures.filter(feature => feature.published).sort((a,b) => a.order - b.order || a.id.localeCompare(b.id));
+  const hash = location.hash.slice(1);
+  main.append(title('MOFULINK FEATURES', '功能介紹'), el('div', 'feature-grid ai-feature-grid', ...features.map(([id, icon, heading, , items]) => {
+    if (id === 'coach') {
+      if (!visible.length) return null;
+      const sections = visible.map(feature => {
+        const item = accordion(el('span', 'ai-summary',
+          isMedia(feature.icon) ? picture(feature.icon, '', 'feature-icon ai-feature-icon', [38,38]) : el('span', 'feature-icon', '◇'),
+          el('span', '', feature.name)),
+          [el('p', '', feature.summary), el('ul', '', ...feature.description.split(/\r?\n/).map(text => text.trim())
+            .filter(Boolean).map(text => el('li', '', text)))], hash === 'ai-' + feature.id);
+        item.id = 'ai-' + feature.id;
+        item.classList.add('ai-disclosure');
+        return item;
+      });
+      const group = accordion(el('span', 'ai-summary', el('span', 'feature-icon', icon), el('h2', '', heading)),
+        sections, hash === id || sections.some(item => item.open));
+      group.classList.add('ai-disclosure', 'ai-group');
+      group.id = id;
+      return group;
+    }
     const card = el('article', 'feature-card', el('span', 'feature-icon', icon), el('h2', '', heading),
       el('ul', '', ...items.map(item => el('li', '', item))));
     card.id = id;
     return card;
   })));
-  if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+  if (hash) requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView());
 }
 const characterPath = id => url(`mofulink/characters/${encodeURIComponent(id)}/`);
 const downloadRole = (role, style, label = '下載角色 ZIP') => external(label, drive(role.downloadUrl), style);

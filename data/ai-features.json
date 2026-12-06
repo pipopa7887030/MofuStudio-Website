@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "features": [
+    {
+      "id": "mahjong-coach",
+      "name": "日麻 AI 教練",
+      "summary": "在每一巡裡理解更多選擇。",
+      "description": "即時打法及出牌建議\n進攻與防守分析\n大牌發展及局勢判斷\n三人及四人麻將\n詳細教學及角色互動",
+      "icon": "",
+      "order": 0,
+      "published": true
+    }
+  ]
+}

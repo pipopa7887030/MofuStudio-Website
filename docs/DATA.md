@@ -46,3 +46,7 @@
 ## 圖片
 
 新上傳的品牌圖、首頁主視覺及角色封面共用 PNG、WebP、JPG／JPEG／JFIF、BMP、靜態 GIF。管理工具依檔案內容辨識格式。網站繼續使用 `media/<公開圖檔 SHA-256>.<png|jpg|gif|webp>`。JPEG 類使用 `.jpg` 並保留原始位元組。BMP 無損轉為 PNG，原始 BMP 保留在管理工具及本機備份中。圖鑑以固定 3:4 顯示框完整置中原圖。
+
+## AI 功能資料
+
+`data/ai-features.json` 使用 `schemaVersion: 1` 與 `features`。每項包含唯一 `id`、`name`、`summary`、`description`、`icon`、非負整數 `order` 及布林值 `published`。簡短介紹及詳細介紹使用純文字。詳細介紹每列為一項，圖示可留空或引用公開圖片。官網依排序及 ID 展示已發布項目，建置略過隱藏項目及僅由它們引用的圖片。空清單時省略功能頁的 AI 折疊區塊。

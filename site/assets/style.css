@@ -145,6 +145,28 @@ input, select, textarea { width: 100%; min-width: 0; padding: .65rem .75rem; bor
 .accordion summary::marker { color: #754c90; }
 .accordion-body { padding: 0 21px 16px; color: var(--muted); }
 .accordion-body p:first-child { margin-top: 0; }
+.ai-feature-grid { align-items: start; }
+.ai-disclosure { min-width: 0; overflow-wrap: anywhere; margin-bottom: 0; }
+.ai-disclosure > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; list-style: none; }
+.ai-disclosure > summary::-webkit-details-marker { display: none; }
+.ai-disclosure > summary::after { content: ''; flex: none; width: 8px; height: 8px; border: solid var(--purple); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .24s ease; }
+.ai-disclosure[open] > summary::after { transform: rotate(-135deg); }
+.ai-disclosure > summary:focus-visible { outline-offset: -4px; }
+.ai-summary { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ai-summary h2, .ai-summary .feature-icon { margin: 0; }
+.ai-summary .feature-icon { flex: none; object-fit: contain; }
+.ai-group { scroll-margin-top: 15px; }
+.ai-group > .accordion-body { display: grid; gap: 8px; padding-inline: 12px; }
+.ai-disclosure:not(.ai-group) > summary { padding: 10px 12px; }
+.ai-disclosure:not(.ai-group) .accordion-body { padding-inline: 14px; }
+.ai-disclosure ul { padding-inline-start: 1.3em; margin-block: 0; }
+@supports selector(details::details-content) {
+  .ai-disclosure::details-content { block-size: 0; opacity: 0; overflow: clip; interpolate-size: allow-keywords; transition: block-size .24s ease, opacity .2s ease, content-visibility .24s allow-discrete; }
+  .ai-disclosure[open]::details-content { block-size: auto; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-disclosure::details-content, .ai-disclosure > summary::after { transition: none; }
+}
 .release-head { display: inline-flex; flex-wrap: wrap; gap: 3px 14px; }
 .guide-community { margin-top: 18px; }
 body[data-page=kiki] { background: radial-gradient(ellipse at 50% 25%,#8969ad 0%,#5b427b 47%,#3c285d 100%); color: #fff8ff; }

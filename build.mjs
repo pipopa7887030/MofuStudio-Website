@@ -5,12 +5,13 @@ import { readMedia, validateData } from './schema.mjs';
 import { activeFontAssets } from './site/assets/appearance.js';
 
 const project = fileURLToPath(new URL('./', import.meta.url));
-const names = { config: 'site-config', characters: 'characters', changelog: 'changelog', downloads: 'downloads', guide: 'guide' };
+const names = { config: 'site-config', characters: 'characters', changelog: 'changelog', downloads: 'downloads', guide: 'guide', ai: 'ai-features' };
 const files = Object.fromEntries(await Promise.all(Object.entries(names).map(async ([key, name]) =>
   [key, JSON.parse(await readFile(join(project, 'data', name + '.json'), 'utf8'))])));
 validateData(files);
 files.characters.characters = files.characters.characters.filter(role => role.published);
 files.changelog.releases = files.changelog.releases.filter(release => release.published);
+files.ai.features = files.ai.features.filter(feature => feature.published);
 const refs = validateData(files);
 const out = resolve(project, 'dist');
 await rm(out, { recursive: true, force: true });
