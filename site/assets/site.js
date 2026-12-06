@@ -14,7 +14,7 @@ const navigation = [
 ];
 const features = [
   ['companion', '♡', '桌面陪伴', '讓喜歡的角色陪你度過日常。', ['日常互動及豐富表情', '桌寵模式及固定立繪模式', '角色大小及透明度調整', '專屬對話框與文字設定', '個別角色外觀記憶']],
-  ['coach', '◇', 'AI 智慧輔助', '探索更多智慧功能，讓陪伴不只於日常。', []],
+  ['coach', '◇', 'AI 智慧輔助', '探索更多智慧功能，讓陪伴不只於日常。', ['即時遊戲畫面辨識', '智慧分析及策略建議', '角色專屬 AI 教學互動', '即時情境輔助', '多元 AI 功能擴充']],
   ['creation', '✦', '角色創作', '把自己的故事帶進桌面。', ['自訂角色 ZIP 匯入及更新', '專屬性格及互動台詞', '自訂基本表情及特殊立繪', '個人化對話框', 'Character Studio 創作工具']]
 ];
 
@@ -175,12 +175,29 @@ function linkHome() {
 function featurePage() {
   main.append(title('MOFULINK FEATURES', '功能介紹'), el('div', 'feature-grid', ...features.map(([id, icon, heading, , items]) => {
     if (id === 'coach') {
-      const card = el('article', 'feature-card ai-feature-card',
-        el('span', 'feature-icon', icon), el('h2', '', heading),
-        el('div', 'accordion-body', ...aiFeatures.map(([key, symbol, name, description, points]) =>
+      const trigger = el('button', 'button ghost ai-feature-trigger', '探索 AI 輔助功能', el('span', '', '⌄'));
+      trigger.type = 'button';
+      trigger.setAttribute('aria-haspopup', 'dialog');
+      const close = el('button', 'ai-dialog-close', '×');
+      close.type = 'button';
+      close.setAttribute('aria-label', '關閉 AI 輔助功能');
+      const headingNode = el('h2', '', 'AI 輔助功能');
+      headingNode.id = 'ai-dialog-title';
+      const dialog = el('dialog', 'ai-feature-dialog',
+        el('div', 'ai-dialog-header', headingNode, close),
+        el('div', 'ai-dialog-content', ...aiFeatures.map(([key, symbol, name, description, points]) =>
           el('details', 'accordion ai-feature-item', el('summary', '', name),
             el('div', 'accordion-body', el('p', '', description),
               el('ul', '', ...points.map(point => el('li', '', point))))))));
+      dialog.setAttribute('aria-labelledby', headingNode.id);
+      trigger.addEventListener('click', () => { dialog.showModal(); document.documentElement.classList.add('ai-dialog-open'); close.focus(); });
+      close.addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } });
+      dialog.addEventListener('close', () => { document.documentElement.classList.remove('ai-dialog-open'); trigger.focus({ preventScroll: true }); });
+      document.body.append(dialog);
+      const card = el('article', 'feature-card ai-feature-card',
+        el('span', 'feature-icon', icon), el('h2', '', heading),
+        el('ul', '', ...items.map(item => el('li', '', item))), trigger);
       card.id = id;
       return card;
     }
