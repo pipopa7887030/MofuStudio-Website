@@ -25,6 +25,8 @@ try {
 
   await mkdir(join(out, 'data'), { recursive: true });
   await mkdir(join(out, 'media'), { recursive: true });
+  const downloadCenter = JSON.parse(await readFile(join(project, 'data', 'download-center.json'), 'utf8'));
+  await writeFile(join(out, 'data', 'download-center.json'), JSON.stringify({schemaVersion: 1, products: downloadCenter.products.filter(p => p.published).map(p => ({...p, releases: p.releases.filter(r => r.published).map(r => ({...r, installer: r.installer?.published ? r.installer : null, portable: r.portable?.published ? r.portable : null}))}))}, null, 2));
   for (const [key, name] of Object.entries(names)) {
     await writeFile(join(out, 'data', name + '.json'), JSON.stringify(files[key], null, 2) + '\n');
   }

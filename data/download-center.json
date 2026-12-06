@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "products": [
+    {
+      "id": "mofulink",
+      "name": "MofuLink",
+      "subtitle": "AI Desktop Companion",
+      "logoKey": "linkLogo",
+      "system": "Windows 10 / 11",
+      "published": true,
+      "status": "pending",
+      "latestReleaseId": null,
+      "releases": []
+    },
+    {
+      "id": "mofukiki",
+      "name": "MofuKiki",
+      "subtitle": "Live2D Desktop Companion",
+      "logoKey": "kikiLogo",
+      "system": "",
+      "published": true,
+      "status": "development",
+      "latestReleaseId": null,
+      "releases": []
+    }
+  ]
+}
