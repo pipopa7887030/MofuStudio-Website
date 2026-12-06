@@ -188,3 +188,18 @@ body[data-page=kiki] #header, body[data-page=kiki] #footer { background: #34234b
 }
 
 @media (prefers-reduced-motion: reduce) { .entry-card { transition: none; } }
+
+
+/* AI feature card: match the surrounding feature cards without changing other accordions. */
+.feature-card.ai-feature-card { margin-bottom: 0; }
+.ai-feature-card > summary { display: block; position: relative; padding: 0; list-style: none; }
+.ai-feature-card > summary::-webkit-details-marker { display: none; }
+.ai-feature-card > summary::after { content: ''; position: absolute; right: 4px; bottom: .9em; width: 9px; height: 9px; border-right: 2px solid var(--purple); border-bottom: 2px solid var(--purple); transform: rotate(45deg); }
+.ai-feature-card[open] > summary::after { transform: rotate(225deg); }
+.ai-feature-card > summary h2 { padding-right: 24px; }
+.ai-feature-card > .accordion-body { padding: 0; }
+.ai-feature-card .ai-feature-item { margin: 0 0 8px; border-radius: 12px; box-shadow: none; }
+.ai-feature-card .ai-feature-item:last-child { margin-bottom: 0; }
+.ai-feature-card .ai-feature-item > summary { padding: 12px 14px; }
+.ai-feature-card .ai-feature-item > .accordion-body { padding: 0 14px 12px; }
+.ai-feature-card .ai-feature-item ul { padding-inline-start: 1.3em; margin-bottom: 0; }
