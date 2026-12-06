@@ -14,9 +14,13 @@ const navigation = [
 ];
 const features = [
   ['companion', '♡', '桌面陪伴', '讓喜歡的角色陪你度過日常。', ['日常互動及豐富表情', '桌寵模式及固定立繪模式', '角色大小及透明度調整', '專屬對話框與文字設定', '個別角色外觀記憶']],
-  ['coach', '◇', '日麻 AI 教練', '在每一巡裡理解更多選擇。', ['即時打法及出牌建議', '進攻與防守分析', '大牌發展及局勢判斷', '三人及四人麻將', '詳細教學及角色互動']],
+  ['coach', '◇', 'AI 智慧輔助', '探索更多智慧功能，讓陪伴不只於日常。', []],
   ['creation', '✦', '角色創作', '把自己的故事帶進桌面。', ['自訂角色 ZIP 匯入及更新', '專屬性格及互動台詞', '自訂基本表情及特殊立繪', '個人化對話框', 'Character Studio 創作工具']]
 ];
+
+const aiFeatures = [
+  ['coach', '◇', '日麻 AI 教練', '在每一巡裡理解更多選擇。', ['即時打法及出牌建議', '進攻與防守分析', '大牌發展及局勢判斷', '三人及四人麻將', '詳細教學及角色互動']],
+ ];
 
 function el(tag, className, ...children) {
   const element = document.createElement(tag);
@@ -150,7 +154,7 @@ function brand() {
     el('p', 'eyebrow', 'A LITTLE WORLD OF COMPANIONS'), el('h1', '', 'MofuStudio'),
     el('p', 'intro', '讓可愛的陪伴，走進你的日常。')));
   const links = [
-    ['mofulink/', 'MofuLink', 'DESKTOP COMPANION', 'Windows 桌寵與日麻 AI 教練，陪你度過日常，也陪你練習每一局。', 'entry-card-light', config.linkLogo],
+    ['mofulink/', 'MofuLink', 'DESKTOP COMPANION', 'Windows 桌寵與 AI 智慧輔助，陪你度過日常，探索更多可能。', 'entry-card-light', config.linkLogo],
     ['mofukiki/', 'MofuKiki', 'LIVE2D COMPANION', '正在開發的 Live2D 桌面陪伴計畫，讓每一次相遇多一點生命力。', 'entry-card-dark', config.kikiLogo]
   ];
   main.append(el('div', 'entry-cards', ...links.map(([path, name, kicker, description, style, logo]) =>
@@ -170,6 +174,17 @@ function linkHome() {
 }
 function featurePage() {
   main.append(title('MOFULINK FEATURES', '功能介紹'), el('div', 'feature-grid', ...features.map(([id, icon, heading, , items]) => {
+    if (id === 'coach') {
+      const card = el('details', 'feature-card accordion',
+        el('summary', '', icon + '　' + heading),
+        el('div', 'accordion-body', ...aiFeatures.map(([key, symbol, name, description, points]) =>
+          el('details', 'accordion', el('summary', '', name),
+            el('div', 'accordion-body', el('p', '', description),
+              el('ul', '', ...points.map(point => el('li', '', point))))))));
+      card.id = id;
+      card.open = location.hash === '#coach';
+      return card;
+    }
     const card = el('article', 'feature-card', el('span', 'feature-icon', icon), el('h2', '', heading),
       el('ul', '', ...items.map(item => el('li', '', item))));
     card.id = id;
