@@ -192,9 +192,22 @@ body[data-page=kiki] #header, body[data-page=kiki] #footer { background: #34234b
 
 /* AI feature card: match the surrounding feature cards without changing other accordions. */
 .feature-card.ai-feature-card { margin-bottom: 0; }
-.ai-feature-card > .accordion-body { padding: 0; margin-top: 1em; }
-.ai-feature-card .ai-feature-item { margin: 0 0 8px; border-radius: 12px; box-shadow: none; }
-.ai-feature-card .ai-feature-item:last-child { margin-bottom: 0; }
-.ai-feature-card .ai-feature-item > summary { padding: 12px 14px; }
-.ai-feature-card .ai-feature-item > .accordion-body { padding: 0 14px 12px; }
-.ai-feature-card .ai-feature-item ul { padding-inline-start: 1.3em; margin-bottom: 0; }
+.ai-feature-dialog .ai-feature-item { margin: 0 0 8px; border-radius: 12px; box-shadow: none; }
+.ai-feature-dialog .ai-feature-item:last-child { margin-bottom: 0; }
+.ai-feature-dialog .ai-feature-item > summary { padding: 12px 14px; }
+.ai-feature-dialog .ai-feature-item > .accordion-body { padding: 0 14px 12px; }
+.ai-feature-dialog .ai-feature-item ul { padding-inline-start: 1.3em; margin-bottom: 0; }
+
+.ai-feature-trigger { width: 100%; gap: 12px; justify-content: space-between; border-radius: 12px; }
+html.ai-dialog-open { overflow: hidden; }
+.ai-feature-dialog { color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 22px; padding: 0; width: min(560px, calc(100% - 32px)); max-height: 80vh; max-height: 80dvh; box-shadow: 0 18px 65px #35264845; overflow: hidden; }
+.ai-feature-dialog[open] { display: flex; flex-direction: column; }
+.ai-feature-dialog::backdrop { background: #35264866; }
+.ai-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+.ai-dialog-header h2 { margin: 0; }
+.ai-dialog-close { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f0e3f1; color: var(--purple); font-size: 24px; }
+.ai-dialog-content { padding: 18px 22px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+@media (max-width: 700px) {
+  .ai-feature-dialog { position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: 100%; border-radius: 22px 22px 0 0; }
+  .ai-dialog-content { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+}
