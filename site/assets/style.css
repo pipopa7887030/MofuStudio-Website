@@ -153,7 +153,8 @@ input, select, textarea { width: 100%; min-width: 0; padding: .65rem .75rem; bor
 .ai-disclosure[open] > summary::after { transform: rotate(-135deg); }
 .ai-disclosure > summary:focus-visible { outline-offset: -4px; }
 .ai-summary { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.ai-summary h2, .ai-summary .feature-icon { margin: 0; }
+.ai-group-title { font-size: calc(var(--text-scale, 1) * 1.26rem); }
+.ai-summary .feature-icon { margin: 0; }
 .ai-summary .feature-icon { flex: none; object-fit: contain; }
 .ai-group { scroll-margin-top: 15px; }
 .ai-group > .accordion-body { display: grid; gap: 8px; padding-inline: 12px; }

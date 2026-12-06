@@ -185,7 +185,7 @@ async function featurePage() {
         item.classList.add('ai-disclosure');
         return item;
       });
-      const group = accordion(el('span', 'ai-summary', el('span', 'feature-icon', icon), el('h2', '', heading)),
+      const group = accordion(el('span', 'ai-summary', el('span', 'feature-icon', icon), el('span', 'ai-group-title', heading)),
         sections, hash === id || sections.some(item => item.open));
       group.classList.add('ai-disclosure', 'ai-group');
       group.id = id;
