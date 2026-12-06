@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "category": {
+    "name": "AI 智慧輔助",
+    "icon": "",
+    "summary": "探索更多智慧功能，讓陪伴不只於日常。",
+    "highlights": [
+      "即時遊戲畫面辨識",
+      "智慧分析及策略建議",
+      "角色專屬 AI 教學互動",
+      "即時情境輔助",
+      "多元 AI 功能擴充"
+    ],
+    "exploreLabel": "探索 AI 輔助功能"
+  },
+  "features": [
+    {
+      "id": "mahjong-coach",
+      "name": "日麻 AI 教練",
+      "summary": "在每一巡裡理解更多選擇。",
+      "description": "即時打法及出牌建議\n進攻與防守分析\n大牌發展及局勢判斷\n三人及四人麻將\n詳細教學及角色互動",
+      "icon": "",
+      "order": 0,
+      "published": true
+    }
+  ]
+}

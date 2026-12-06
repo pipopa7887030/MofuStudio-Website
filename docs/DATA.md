@@ -23,6 +23,20 @@
 
 靜態建置只公開選定字體所需的 WOFF2 及授權。私人管理工具使用官網原始碼中的全部核准字體做本機預覽。
 
+## AI 智慧輔助
+
+`ai-features.json` 使用版本 1，包括 `category` 與 `features`。
+
+| 欄位 | 意義 |
+| --- | --- |
+| `category.name`、`category.icon`、`category.summary` | 主分類名稱、可選圖片路徑及首頁簡介。空圖示保留原菱形。 |
+| `category.highlights`、`category.exploreLabel` | 功能介紹頁主卡片的功能特點，依陣列順序顯示。探索按鈕文字可編輯。 |
+| `features[].id`、`order` | 唯一且穩定的 ID。非負整數排序，同值按 ID 排列。 |
+| `features[].name`、`summary`、`description`、`icon` | 功能名稱、簡介、每行一項的詳細功能特點，以及可選圖片路徑。 |
+| `features[].published`、`draft` | 只有選為公開且未標為草稿的功能及其必要圖片會發佈。草稿旗標可省略。 |
+
+建置會在 MofuLink 首頁與功能介紹頁產生 CSS 雜湊版本，以及由 JavaScript 與公開 AI 資料共同決定的版本。瀏覽器以相同資料版本參數讀取 AI JSON。純資料發布可更新版本，前台程式碼會沿用。
+
 ## 角色
 
 | 欄位 | 意義 |

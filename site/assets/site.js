@@ -14,13 +14,9 @@ const navigation = [
 ];
 const features = [
   ['companion', '♡', '桌面陪伴', '讓喜歡的角色陪你度過日常。', ['日常互動及豐富表情', '桌寵模式及固定立繪模式', '角色大小及透明度調整', '專屬對話框與文字設定', '個別角色外觀記憶']],
-  ['coach', '◇', 'AI 智慧輔助', '探索更多智慧功能，讓陪伴不只於日常。', ['即時遊戲畫面辨識', '智慧分析及策略建議', '角色專屬 AI 教學互動', '即時情境輔助', '多元 AI 功能擴充']],
+  ['coach', '◇'],
   ['creation', '✦', '角色創作', '把自己的故事帶進桌面。', ['自訂角色 ZIP 匯入及更新', '專屬性格及互動台詞', '自訂基本表情及特殊立繪', '個人化對話框', 'Character Studio 創作工具']]
 ];
-
-const aiFeatures = [
-  ['coach', '◇', '日麻 AI 教練', '在每一巡裡理解更多選擇。', ['即時打法及出牌建議', '進攻與防守分析', '大牌發展及局勢判斷', '三人及四人麻將', '詳細教學及角色互動']],
- ];
 
 function el(tag, className, ...children) {
   const element = document.createElement(tag);
@@ -83,8 +79,8 @@ function accordion(heading, children, open) {
   item.open = open;
   return item;
 }
-async function data(name) {
-  const response = await fetch(url(`data/${name}.json`));
+async function data(name, version = '') {
+  const response = await fetch(url(`data/${name}.json`) + version);
   if (!response.ok) throw new Error(`無法載入 ${name}`);
   const payload = await response.json();
   if (payload.schemaVersion !== 1) throw new Error('網站資料版本不相容');
@@ -161,52 +157,85 @@ function brand() {
     link(el('div', 'entry-card-content', picture(logo, '', 'product-logo', [1254, 1254]), el('p', 'eyebrow', kicker),
       el('h2', '', name), el('p', 'entry-card-copy', description)), url(path), `entry-card ${style}`))));
 }
-function linkHome() {
+async function linkHome() {
+  const { category } = await aiData();
   main.append(el('section', 'link-hero',
     el('div', 'hero-copy', el('p', 'eyebrow', 'YOUR LITTLE COMPANION'), el('h1', '', 'MofuLink'),
       el('p', 'lead', '讓每一天，都有可愛的陪伴。'),
       el('p', 'intro', '不只是桌寵，也是你的日常夥伴。'),
       el('div', 'actions', link('探索角色', url('mofulink/characters/'), 'button'), community('加入社群'))),
     picture(config.linkHero, '小紫音半身立繪', 'link-art', [1312, 1199])));
-  main.append(el('section', 'feature-grid', ...features.map(([id, icon, name, description]) =>
-    link(el('div', '', el('span', 'feature-icon', icon), el('h2', '', name), el('p', '', description)),
-      url(`mofulink/features/#${id}`), 'feature-card'))));
+  main.append(el('section', 'feature-grid', ...features.map(([id, icon, name, description]) => {
+    const isAI = id === 'coach';
+    if (isAI && !category) return null;
+    return link(el('div', '', isAI ? aiIcon(category.icon, icon) : el('span', 'feature-icon', icon),
+      el('h2', '', isAI ? category.name : name), el('p', '', isAI ? category.summary : description)),
+    url(`mofulink/features/#${id}`), 'feature-card');
+  })));
 }
-function featurePage() {
+
+function aiData() {
+  return data('ai-features', new URL(import.meta.url).search).catch(() => ({}));
+}
+function aiIcon(ref, fallback = '') {
+  return isMedia(ref) ? picture(ref, '', 'feature-icon ai-icon', [38, 38]) : fallback && el('span', 'feature-icon', fallback);
+}
+function aiFeatureCard(category, records, hash) {
+  const trigger = el('button', 'button ghost ai-feature-trigger', category.exploreLabel, el('span', '', '⌄'));
+  trigger.type = 'button';
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  const close = el('button', 'ai-dialog-close', '×');
+  close.type = 'button';
+  close.setAttribute('aria-label', '關閉 AI 輔助功能');
+  const heading = el('h2', '', 'AI 輔助功能');
+  heading.id = 'ai-dialog-title';
+  const items = records.filter(record => record.published && !record.draft)
+    .sort((a,b) => a.order - b.order || a.id.localeCompare(b.id));
+  const dialog = el('dialog', 'ai-feature-dialog', el('div', 'ai-dialog-header', heading, close),
+    el('div', 'ai-dialog-content', ...items.map(item => {
+      const section = accordion(el('span', 'ai-item-name', aiIcon(item.icon) || null, item.name),
+        [el('p', '', item.summary),
+          el('ul', '', ...item.description.split(/\r?\n/).map(point => point.trim()).filter(Boolean).map(point => el('li', '', point)))],
+        hash === 'ai-' + item.id);
+      section.classList.add('ai-feature-item');
+      return section;
+    })));
+  dialog.setAttribute('aria-labelledby', heading.id);
+  const open = () => {
+    dialog.showModal();
+    document.documentElement.classList.add('ai-dialog-open');
+    close.focus({ preventScroll: true });
+  };
+  trigger.disabled = items.length === 0;
+  trigger.addEventListener('click', open);
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    document.documentElement.classList.remove('ai-dialog-open');
+    trigger.focus({ preventScroll: true });
+  });
+  document.body.append(dialog);
+  if (items.some(item => hash === 'ai-' + item.id)) requestAnimationFrame(open);
+  const card = el('article', 'feature-card ai-feature-card', aiIcon(category.icon, '◇'), el('h2', '', category.name),
+    el('ul', '', ...category.highlights.map(point => el('li', '', point))), trigger);
+  card.id = 'coach';
+  return card;
+}
+async function featurePage() {
+  const { category, features: records = [] } = await aiData();
+  const hash = location.hash.slice(1);
   main.append(title('MOFULINK FEATURES', '功能介紹'), el('div', 'feature-grid', ...features.map(([id, icon, heading, , items]) => {
-    if (id === 'coach') {
-      const trigger = el('button', 'button ghost ai-feature-trigger', '探索 AI 輔助功能', el('span', '', '⌄'));
-      trigger.type = 'button';
-      trigger.setAttribute('aria-haspopup', 'dialog');
-      const close = el('button', 'ai-dialog-close', '×');
-      close.type = 'button';
-      close.setAttribute('aria-label', '關閉 AI 輔助功能');
-      const headingNode = el('h2', '', 'AI 輔助功能');
-      headingNode.id = 'ai-dialog-title';
-      const dialog = el('dialog', 'ai-feature-dialog',
-        el('div', 'ai-dialog-header', headingNode, close),
-        el('div', 'ai-dialog-content', ...aiFeatures.map(([key, symbol, name, description, points]) =>
-          el('details', 'accordion ai-feature-item', el('summary', '', name),
-            el('div', 'accordion-body', el('p', '', description),
-              el('ul', '', ...points.map(point => el('li', '', point))))))));
-      dialog.setAttribute('aria-labelledby', headingNode.id);
-      trigger.addEventListener('click', () => { dialog.showModal(); document.documentElement.classList.add('ai-dialog-open'); close.focus(); });
-      close.addEventListener('click', () => dialog.close());
-      dialog.addEventListener('click', event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } });
-      dialog.addEventListener('close', () => { document.documentElement.classList.remove('ai-dialog-open'); trigger.focus({ preventScroll: true }); });
-      document.body.append(dialog);
-      const card = el('article', 'feature-card ai-feature-card',
-        el('span', 'feature-icon', icon), el('h2', '', heading),
-        el('ul', '', ...items.map(item => el('li', '', item))), trigger);
-      card.id = id;
-      return card;
-    }
+    if (id === 'coach') return category ? aiFeatureCard(category, records, hash) : null;
     const card = el('article', 'feature-card', el('span', 'feature-icon', icon), el('h2', '', heading),
       el('ul', '', ...items.map(item => el('li', '', item))));
     card.id = id;
     return card;
   })));
-  if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+  if (hash) requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView());
 }
 const characterPath = id => url(`mofulink/characters/${encodeURIComponent(id)}/`);
 const downloadRole = (role, style, label = '下載角色 ZIP') => external(label, drive(role.downloadUrl), style);

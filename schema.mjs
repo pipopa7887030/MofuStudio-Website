@@ -56,7 +56,7 @@ function root(value, name, key) {
   if (value.schemaVersion !== 1) fail(name, '不支援的資料版本');
 }
 
-export function validateData({ config, characters, changelog, downloads, guide }) {
+export function validateData({ config, characters, changelog, downloads, guide, ai }) {
   const refs = new Set();
   const logoFields = ['studioLogo','linkLogo','kikiLogo','linkHero'];
   root(config, 'site-config', ['siteUrl', 'discordUrl', 'appearance', ...logoFields]);
@@ -118,7 +118,39 @@ export function validateData({ config, characters, changelog, downloads, guide }
     string(section.title, 'guide.title', 120, true);
     for (const paragraph of array(section.paragraphs, 'paragraphs')) string(paragraph, 'guide.paragraph', 2000, true);
   }
+  if (ai !== undefined) validateAI(ai, refs);
   return refs;
+}
+
+// public-ai-features
+// public-ai-category
+function validateAI(ai, refs) {
+  root(ai, 'ai-features', ['category','features']);
+  const category = ai.category;
+  object(category, 'ai-features.category', ['name','icon','summary','highlights','exploreLabel']);
+  string(category.name, 'ai-features.category.name', 120, true);
+  string(category.summary, 'ai-features.category.summary', 300, true);
+  string(category.exploreLabel, 'ai-features.category.exploreLabel', 120, true);
+  media(category.icon, 'ai-features.category.icon', refs);
+  for (const point of array(category.highlights, 'ai-features.category.highlights')) {
+    string(point, 'ai-features.category.highlights', 300, true);
+  }
+  const ids = new Set();
+  for (const [index, feature] of array(ai.features, 'ai-features.features').entries()) {
+    const name = `ai-features[${index}]`;
+    object(feature, name, ['id','name','summary','description','icon','order','published','draft']);
+    if (typeof feature.id !== 'string' || !idPattern.test(feature.id) || ids.has(feature.id)) fail(name, '功能 ID 無效或重複');
+    ids.add(feature.id);
+    publication(feature.published, name);
+    if (feature.draft !== undefined) publication(feature.draft, name + '.draft');
+    if (!Number.isSafeInteger(feature.order) || feature.order < 0) fail(name, '排序無效');
+    if (feature.published && !feature.draft) {
+      string(feature.name, name + '.name', 120, true);
+      string(feature.summary, name + '.summary', 300, true);
+      string(feature.description, name + '.description', 8000, true);
+      media(feature.icon, name + '.icon', refs);
+    }
+  }
 }
 
 export async function readMedia(project, ref) {

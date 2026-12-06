@@ -191,8 +191,8 @@ body[data-page=kiki] #header, body[data-page=kiki] #footer { background: #34234b
 
 
 /* AI feature card: match the surrounding feature cards without changing other accordions. */
-.feature-card.ai-feature-card { margin-bottom: 0; }
-.ai-feature-dialog .ai-feature-item { margin: 0 0 8px; border-radius: 12px; box-shadow: none; }
+.feature-card.ai-feature-card { margin-bottom: 0; overflow-wrap: anywhere; }
+.ai-feature-dialog .ai-feature-item { margin: 0 0 8px; border-radius: 12px; box-shadow: none; overflow-wrap: anywhere; }
 .ai-feature-dialog .ai-feature-item:last-child { margin-bottom: 0; }
 .ai-feature-dialog .ai-feature-item > summary { padding: 12px 14px; }
 .ai-feature-dialog .ai-feature-item > .accordion-body { padding: 0 14px 12px; }
@@ -211,3 +211,7 @@ html.ai-dialog-open { overflow: hidden; }
   .ai-feature-dialog { position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: 100%; border-radius: 22px 22px 0 0; }
   .ai-dialog-content { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 }
+
+.ai-icon { object-fit: contain; }
+.ai-item-name { display: inline-flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.ai-item-name .feature-icon { flex: none; width: 28px; height: 28px; margin: 0; border-radius: 8px; }
