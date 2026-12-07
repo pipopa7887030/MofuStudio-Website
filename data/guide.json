@@ -1,12 +1,438 @@
 {
   "schemaVersion": 1,
   "sections": [
-    {"title": "取得 MofuLink", "paragraphs": ["請透過官方 Discord 私訊開發者，洽詢 Windows 主程式的取得方式。"]},
-    {"title": "安裝與首次啟動", "paragraphs": ["安裝方式及首次啟動流程以開發者提供的版本說明為準。"]},
-    {"title": "桌寵基本操作", "paragraphs": ["MofuLink 支援桌寵模式、固定立繪模式，以及角色大小與透明度調整。詳細介面操作待官方文件補充。"]},
-    {"title": "角色匯入與管理", "paragraphs": ["使用相容的角色 ZIP 匯入或更新角色。創作包的格式與驗證步驟請參考 Character Studio 工具包。"]},
-    {"title": "日麻 AI 教練", "paragraphs": ["日麻 AI 教練提供三人及四人麻將的出牌建議與攻防分析。操作細節待官方文件補充。"]},
-    {"title": "程式更新與資料備份", "paragraphs": ["更新與備份請依所用版本附帶的官方說明進行。"]},
-    {"title": "常見問題", "paragraphs": ["如需版本相容性、角色匯入或使用協助，請洽官方 Discord 社群。"]}
+    {
+      "id": "get",
+      "title": "取得 MofuLink",
+      "paragraphs": [
+        "請透過官方 Discord 私訊開發者，洽詢 Windows 主程式的取得方式。"
+      ],
+      "topics": [
+        {
+          "id": "source",
+          "title": "程式取得方式",
+          "paragraphs": [
+            "請透過官方 Discord 向開發者確認 Windows 版及分享網址。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 0
+        },
+        {
+          "id": "requirements",
+          "title": "系統需求",
+          "paragraphs": [
+            "使用 Windows 10 或 Windows 11 的 x64 版本。日麻模式涉及雀魂畫面與擷取，須能正常使用相應的遊戲或瀏覽器環境。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 1
+        },
+        {
+          "id": "editions",
+          "title": "安裝版與免安裝版",
+          "paragraphs": [
+            "安裝版會建立程式項目，使用者資料位於本機 AppData。免安裝版可解壓到可寫入的資料夾，個人資料與角色隨程式放在 Data 資料夾。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 2
+        }
+      ],
+      "order": 0,
+      "published": true
+    },
+    {
+      "id": "install",
+      "title": "安裝與首次啟動",
+      "paragraphs": [
+        "安裝方式及首次啟動流程以開發者提供的版本說明為準。"
+      ],
+      "topics": [
+        {
+          "id": "setup",
+          "title": "安裝版操作",
+          "paragraphs": [
+            "請使用已確認來源及完整性的安裝檔。"
+          ],
+          "steps": [
+            "執行安裝程式並依提示完成。",
+            "從 Windows 開始功能表啟動 MofuLink。"
+          ],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 0
+        },
+        {
+          "id": "portable",
+          "title": "免安裝版操作",
+          "paragraphs": [
+            "將 ZIP 整份解壓，保留所有隨附資料夾。"
+          ],
+          "steps": [
+            "選擇可寫入的資料夾。",
+            "從解壓資料夾啟動 MofuLink.exe。"
+          ],
+          "notes": [
+            "勿在 ZIP 預覽內直接執行程式。"
+          ],
+          "images": [],
+          "published": true,
+          "order": 1
+        },
+        {
+          "id": "first-run",
+          "title": "首次啟動",
+          "paragraphs": [
+            "首次開啟會準備預設角色，並顯示桌寵與管理中心。"
+          ],
+          "steps": [
+            "確認畫面中有小紫音與管理中心。",
+            "在首頁選擇桌寵模式試用。"
+          ],
+          "notes": [],
+          "images": [
+            {
+              "image": "media/1b6327893d68465823ea28215c8b79d6e12bde16f54328a5eaff6d4f0cebefd6.png",
+              "caption": "首次啟動的程式畫面"
+            }
+          ],
+          "published": true,
+          "order": 2
+        }
+      ],
+      "order": 1,
+      "published": true
+    },
+    {
+      "id": "pet",
+      "title": "桌寵基本操作",
+      "paragraphs": [
+        "MofuLink 支援桌寵模式、固定立繪模式，以及角色大小與透明度調整。詳細介面操作待官方文件補充。"
+      ],
+      "topics": [
+        {
+          "id": "move",
+          "title": "桌寵移動",
+          "paragraphs": [
+            "在桌面拖曳桌寵以移動位置。鎖定角色與對話框拖曳時，請先從設定解除鎖定。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 0
+        },
+        {
+          "id": "size",
+          "title": "角色大小調整",
+          "paragraphs": [
+            "在管理中心的設定進入外觀與位置，使用角色大小滑桿調整。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [
+            {
+              "image": "media/f421f03e79a92d16aae7e294a60b58886ce1a1996b1f04d9ee832b5450b48dee.png",
+              "caption": "角色大小調整的程式畫面"
+            }
+          ],
+          "published": true,
+          "order": 1
+        },
+        {
+          "id": "touch",
+          "title": "點擊與情緒互動",
+          "paragraphs": [
+            "在桌寵模式點擊角色的頭部或身體，可觸發對應反應。切換到固定模式可顯示指定立繪。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 2
+        },
+        {
+          "id": "speech",
+          "title": "專屬對話框",
+          "paragraphs": [
+            "桌寵模式可從管理中心首頁切換對話框。可在設定中調整大小與文字外觀。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 3
+        },
+        {
+          "id": "quick",
+          "title": "快速設定",
+          "paragraphs": [
+            "在角色身上按滑鼠右鍵，可開啟快速選單，再開啟管理中心、角色圖鑑或設定。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 4
+        }
+      ],
+      "order": 2,
+      "published": true
+    },
+    {
+      "id": "characters",
+      "title": "角色匯入與管理",
+      "paragraphs": [
+        "使用相容的角色 ZIP 匯入或更新角色。創作包的格式與驗證步驟請參考 Character Studio 工具包。"
+      ],
+      "topics": [
+        {
+          "id": "library",
+          "title": "角色圖鑑",
+          "paragraphs": [
+            "在管理中心選擇角色，查看已匯入的角色及目前使用中的角色。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 0
+        },
+        {
+          "id": "switch",
+          "title": "角色切換",
+          "paragraphs": [
+            "從管理中心首頁開啟切換角色，或從角色圖鑑選擇要使用的角色。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [
+            {
+              "image": "media/1b6327893d68465823ea28215c8b79d6e12bde16f54328a5eaff6d4f0cebefd6.png",
+              "caption": "角色切換的程式畫面"
+            }
+          ],
+          "published": true,
+          "order": 1
+        },
+        {
+          "id": "import",
+          "title": "角色 ZIP 匯入",
+          "paragraphs": [
+            "使用符合 Character Studio 角色規格的 ZIP。"
+          ],
+          "steps": [
+            "開啟管理中心的角色圖鑑。",
+            "選擇匯入並指定角色 ZIP。",
+            "成功後確認角色出現在圖鑑。"
+          ],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 2
+        },
+        {
+          "id": "update",
+          "title": "現有角色更新",
+          "paragraphs": [
+            "準備沿用原角色 ID 的更新包，再以匯入流程更新同一角色。"
+          ],
+          "steps": [
+            "備份現有角色檔案與自訂台詞。",
+            "匯入更新包，確認提示與預期相符後再套用。"
+          ],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 3
+        },
+        {
+          "id": "dialogues",
+          "title": "角色台詞管理",
+          "paragraphs": [
+            "在對話與互動頁選擇要編輯的事件及角色。獨立編輯台詞時，可用角色創作工坊產生相應指令。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 4
+        }
+      ],
+      "order": 3,
+      "published": true
+    },
+    {
+      "id": "ai",
+      "title": "AI 智慧輔助",
+      "paragraphs": [
+        "日麻 AI 教練提供三人及四人麻將的出牌建議與攻防分析。操作細節待官方文件補充。"
+      ],
+      "topics": [
+        {
+          "id": "coach",
+          "title": "日式麻將 AI 教練",
+          "paragraphs": [
+            "日麻教練支援三人及四人麻將，可顯示牌效率、出牌建議、攻守比較與相關教學。"
+          ],
+          "steps": [
+            "在管理中心啟用 AI 教練模式。",
+            "在 AI 功能內開啟日麻教練，使用實際畫面所提供的遊戲或擷取入口。",
+            "對局中依建議視窗查看結果。"
+          ],
+          "notes": [
+            "建議以可見牌局為準，無法可靠辨識時請先確認畫面及擷取狀態。"
+          ],
+          "images": [
+            {
+              "image": "media/7d9479f400b4688658b322594afb6d7ba4fdb0be7ef2ff5e043e56dff9ae6a79.png",
+              "caption": "日式麻將 AI 教練的程式畫面"
+            }
+          ],
+          "published": true,
+          "order": 0
+        }
+      ],
+      "order": 4,
+      "published": true
+    },
+    {
+      "id": "backup",
+      "title": "程式更新與資料備份",
+      "paragraphs": [
+        "更新與備份請依所用版本附帶的官方說明進行。"
+      ],
+      "topics": [
+        {
+          "id": "program-update",
+          "title": "程式更新方式",
+          "paragraphs": [
+            "使用開發者確認的新版。更新前關閉 MofuLink 並備份資料。免安裝版可將新版解壓到新資料夾，保留舊版資料以供回復。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 0
+        },
+        {
+          "id": "settings-backup",
+          "title": "個人設定備份",
+          "paragraphs": [
+            "安裝版備份 %LOCALAPPDATA% 下的 ShionDesktopPet 資料夾。免安裝版備份程式根目錄下的 Data 資料夾。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 1
+        },
+        {
+          "id": "roles-backup",
+          "title": "角色素材備份",
+          "paragraphs": [
+            "備份 Data 或 ShionDesktopPet 中的角色資料與自訂內容。早期版本曾直接修改隨程式附帶的 Characters 時，也請一併保存原角色素材。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 2
+        },
+        {
+          "id": "restore",
+          "title": "資料還原",
+          "paragraphs": [
+            "關閉程式再還原備份至相應版本的資料位置。先另存目前資料，還原後確認角色、設定與台詞均正確。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 3
+        }
+      ],
+      "order": 5,
+      "published": true
+    },
+    {
+      "id": "faq",
+      "title": "常見問題",
+      "paragraphs": [
+        "如需版本相容性、角色匯入或使用協助，請洽官方 Discord 社群。"
+      ],
+      "topics": [
+        {
+          "id": "windows-safety",
+          "title": "Windows 安全性警告",
+          "paragraphs": [
+            "先向開發者核對官方下載來源與檔案雜湊。偵測到惡意程式時停止執行，保留安全防護開啟。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 0
+        },
+        {
+          "id": "startup-trouble",
+          "title": "程式無法啟動",
+          "paragraphs": [
+            "確認 Windows 與架構相容，且整份免安裝包已解壓。保留錯誤文字或畫面，必要時聯絡開發者。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 1
+        },
+        {
+          "id": "import-trouble",
+          "title": "角色匯入失敗",
+          "paragraphs": [
+            "用工具包驗證 ZIP 結構與普通立繪，確認資料夾可寫入。若失敗保留匯入提示及可用的 character-import.log。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 2
+        },
+        {
+          "id": "image-trouble",
+          "title": "圖片顯示異常",
+          "paragraphs": [
+            "確認所用圖片能正常開啟並符合角色規格。預期透明背景時，檢查原圖的透明通道及目前選擇的立繪。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 3
+        },
+        {
+          "id": "ai-trouble",
+          "title": "AI 輔助無法運作",
+          "paragraphs": [
+            "確認已選 AI 教練模式、進入支援的三麻或四麻對局，且遊戲畫面未被遮擋。記下擷取提示與問題出現的階段以便排查。"
+          ],
+          "steps": [],
+          "notes": [],
+          "images": [],
+          "published": true,
+          "order": 4
+        }
+      ],
+      "order": 6,
+      "published": true
+    }
   ]
 }

@@ -15,6 +15,7 @@ jobs:
       font-checksums: ${{ steps.checksums.outputs.fonts }}
       config-checksum: ${{ steps.checksums.outputs.config }}
       stylesheet-checksum: ${{ steps.checksums.outputs.stylesheet }}
+      content-checksums: ${{ steps.checksums.outputs.content }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
@@ -22,15 +23,17 @@ jobs:
           node-version: 24
       - run: npm test
       - run: npm run build
-      - name: Record public configuration and font checksums
+      - name: Record public data and font checksums
         id: checksums
         run: |
           echo "config=$(sha256sum dist/data/site-config.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
           echo "stylesheet=$(sha256sum dist/assets/style.css | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
           printf 'fonts=%s\n' "$(cd dist/assets/fonts && sha256sum -- *.woff2 *.txt | jq -Rsc 'split("\n") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
+          printf 'content=%s\n' "$(cd dist/data && sha256sum -- ai-features.json download-center.json | jq -Rsc 'split("\n") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: dist
+          retention-days: 1
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -50,12 +53,15 @@ jobs:
           EXPECTED_FONTS: ${{ needs.build.outputs.font-checksums }}
           EXPECTED_CONFIG: ${{ needs.build.outputs.config-checksum }}
           EXPECTED_STYLESHEET: ${{ needs.build.outputs.stylesheet-checksum }}
+          EXPECTED_CONTENT: ${{ needs.build.outputs.content-checksums }}
         run: |
           set -euo pipefail
           base="${PAGES_URL%/}"
           get_page() { curl --fail --silent --show-error --retry 7 --retry-all-errors --retry-delay 4 --max-time 12 "$1"; }
           get_page "$base/?revision=$GITHUB_SHA" | grep -F 'MofuStudio'
           get_page "$base/mofulink/?revision=$GITHUB_SHA" | grep -F 'MofuLink'
+          get_page "$base/mofulink/showcase/?revision=$GITHUB_SHA" | grep -F 'data-page="showcase"'
+          get_page "$base/download/?revision=$GITHUB_SHA" | grep -F 'id="products"'
           get_page "$base/mofulink/characters/?revision=$GITHUB_SHA" | grep -F 'data-page="characters"'
           get_page "$base/mofukiki/?revision=$GITHUB_SHA" | grep -F 'MofuKiki'
           get_page "$base/assets/style.css?revision=$GITHUB_SHA" > "$RUNNER_TEMP/mofu-style.css"
@@ -69,6 +75,12 @@ jobs:
           get_page "$base/data/site-config.json?revision=$GITHUB_SHA" > "$config"
           printf '%s  %s\n' "$EXPECTED_CONFIG" "$config" | sha256sum -c -
           jq -r '.studioLogo,.linkLogo,.kikiLogo,.linkHero | select(length > 0)' "$config" > "$RUNNER_TEMP/mofu-artwork"
+          jq -r '.[]' <<< "$EXPECTED_CONTENT" > "$RUNNER_TEMP/mofu-content"
+          while read -r checksum data_file; do
+            get_page "$base/data/$data_file?revision=$GITHUB_SHA" > "$RUNNER_TEMP/$data_file"
+            printf '%s  %s\n' "$checksum" "$RUNNER_TEMP/$data_file" | sha256sum -c -
+          done < "$RUNNER_TEMP/mofu-content"
+          jq -r '.category.image | select(type == "string" and length > 0)' "$RUNNER_TEMP/ai-features.json" >> "$RUNNER_TEMP/mofu-artwork"
           while IFS= read -r image; do
             get_page "$base/$image" > "$RUNNER_TEMP/mofu-artwork.png"
             checksum="${image##*/}"

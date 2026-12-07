@@ -1,3 +1,4 @@
+import {loadExperience,renderSmartScreen} from '../assets/experience.js';
 import {applyAppearance} from '../assets/appearance.js';
 const root=new URL('../',import.meta.url);
 const get=async path=>{const r=await fetch(new URL(path,root),{cache:'no-store'});if(!r.ok)throw Error(path);return r.json()};
@@ -6,20 +7,37 @@ const safe=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.u
 const anchor=(label,href,cls='')=>{const a=el('a',cls,label);a.href=href;return a};
 const logo=(path,alt)=>{const n=el('img','dc-logo');n.alt=alt;if(/^media\/[a-f0-9]{64}\.(png|jpg|webp|gif)$/.test(path||''))n.src=new URL(path,root);return n};
 const disabled=label=>{const n=el('span','button',label);n.setAttribute('aria-disabled','true');return n};
-const download=(asset,label,cls)=>asset?.published&&safe(asset.url)?anchor(label,safe(asset.url),cls):null;
+const download=(asset,label,cls)=>asset?.published&&safe(asset.url)?anchor(label+(asset.size?' · '+asset.size:''),safe(asset.url),cls):null;
 try{
- const [config,data]=await Promise.all([get('data/site-config.json'),get('data/download-center.json')]);
+ const [config,data]=await Promise.all([get('data/site-config.json'),get('data/download-center.json'+new URL(import.meta.url).search)]);
  try{await applyAppearance(config.appearance)}catch{}
  const brand=document.querySelector('#studio-logo');brand.src=logo(config.studioLogo,'MofuStudio').src;
  const cards=data.products.filter(p=>p.published).map(p=>{
- const releases=p.releases.filter(r=>r.published), latest=releases.find(r=>r.id===p.latestReleaseId);
- const card=el('article','dc-card '+(p.id==='mofukiki'?'kiki':''),logo(config[p.logoKey],p.name),el('h2','',p.name),el('p','dc-meta',p.subtitle),el('p','dc-meta',p.system||''));
+ const releases=p.status==='released'?p.releases.filter(r=>r.published):[], latest=releases.find(r=>r.id===p.latestReleaseId);
+ const card=el('article','dc-card '+(p.id==='mofukiki'?'kiki':''),logo(p.logo||config[p.logoKey],p.name),el('h2','',p.name),el('p','dc-meta',p.subtitle),el('p','dc-meta',p.system||''));
+ if(p.description)card.append(el('p','dc-meta',p.description));
  const actions=el('div','dc-actions');
  actions.append(el('p','dc-meta',latest?'最新正式版本 '+latest.version:(p.status==='development'?'開發中・敬請期待':'尚未發布下載')));
  actions.append(download(latest?.installer,'下載 '+p.name+' · Windows 安裝版','button')||disabled(p.status==='development'?'開發中・敬請期待':'安裝版尚未提供'));
  const portable=download(latest?.portable,'免安裝版下載（ZIP）','dc-portable');if(portable)actions.append(portable);else if(p.status!=='development')actions.append(el('span','dc-portable','免安裝版（尚未提供）'));
  card.append(actions);
- const history=el('details','dc-history',el('summary','','歷史版本'));const list=el('ul','');for(const r of releases){const item=el('li','',r.version+' '+(r.date||''));for(const [asset,label] of [[r.installer,'安裝版'],[r.portable,'免安裝版']]){const a=download(asset,label,'');if(a)item.append(' · ',a)}list.append(item)}history.append(releases.length?list:el('p','dc-meta','尚無公開版本'));
- const links=el('div','dc-links');if(p.id==='mofulink')links.append(anchor('更新紀錄',new URL('mofulink/changelog/',root).href),anchor('使用指南',new URL('mofulink/guide/',root).href));links.append(anchor('產品介紹',new URL(p.id==='mofukiki'?'mofukiki/':'mofulink/',root).href));card.append(history,links);return card;
+ const history=el('details','dc-history',el('summary','','歷史版本'));const list=el('ul','');for(const r of releases){const item=el('li','',r.version+' '+(r.date||''));for(const [asset,label] of [[r.installer,'安裝版'],[r.portable,'免安裝版']]){const a=download(asset,label,'');if(a)item.append(' · ',a)}if(r.notes?.length)item.append(el('ul','',...r.notes.map(note=>el('li','',note))));list.append(item)}history.append(releases.length?list:el('p','dc-meta','尚無公開版本'));
+ const links=el('div','dc-links');if(p.id==='mofulink')links.append(anchor('使用指南',new URL('mofulink/guide/',root).href));if(['mofulink','mofukiki'].includes(p.id))links.append(anchor('產品介紹',new URL(p.id+'/',root).href));card.append(history,links);return card;
  });document.querySelector('#products').replaceChildren(...cards);
 }catch(e){document.querySelector('#products').textContent='暫時無法載入下載資訊，請稍後重新整理。';console.error(e)}
+const faq=renderSmartScreen((await loadExperience(root,new URL(import.meta.url).search).catch(()=>null))?.faq);
+if(faq)document.querySelector('.dc-main').append(faq);
+
+try {
+ const {releases} = await get('data/changelog.json'+new URL(import.meta.url).search);
+ const published = releases.filter(item=>item.published).sort((a,b)=>
+  (a.order ?? Infinity) - (b.order ?? Infinity) || b.date.localeCompare(a.date) ||
+  b.version.localeCompare(a.version, undefined, {numeric:true}));
+ const items = published.map(release=>{
+  const parts = [['新增功能',release.added],['功能改善',release.improved],['錯誤修正',release.fixed]];
+  return el('details','dc-release',el('summary','',release.version+' · '+release.title+' · '+release.date),
+   ...parts.filter(([,notes])=>notes.length).map(([title,notes])=>el('div','',el('strong','',title),el('ul','',...notes.map(note=>el('li','',note))))));
+ });
+ document.querySelector('.dc-main').append(el('details','accordion dc-updates',el('summary','','版本更新'),
+  el('div','accordion-body',...(items.length?items:[el('p','muted','目前沒有已發布的版本紀錄。')]))));
+} catch(error) { console.error(error); }

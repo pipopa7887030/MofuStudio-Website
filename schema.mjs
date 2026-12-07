@@ -56,7 +56,7 @@ function root(value, name, key) {
   if (value.schemaVersion !== 1) fail(name, '不支援的資料版本');
 }
 
-export function validateData({ config, characters, changelog, downloads, guide }) {
+export function validateData({ config, characters, changelog, downloads, guide, ai, center, experience }) {
   const refs = new Set();
   const logoFields = ['studioLogo','linkLogo','kikiLogo','linkHero'];
   root(config, 'site-config', ['siteUrl', 'discordUrl', 'appearance', ...logoFields]);
@@ -94,12 +94,13 @@ export function validateData({ config, characters, changelog, downloads, guide }
   const versions = new Set();
   for (const [index, release] of array(changelog.releases, 'releases').entries()) {
     const name = `releases[${index}]`;
-    object(release, name, ['version','date','title','added','improved','fixed','published']);
+    object(release, name, ['version','date','title','added','improved','fixed','published','order']);
     version(release.version, name, true);
     const key = release.version.toLowerCase();
     if (versions.has(key)) fail(name, '版本重複');
     versions.add(key);
     date(release.date, name, true);
+    if (release.order != null) order(release.order, name);
     string(release.title, name, 140, true);
     publication(release.published, name);
     for (const group of ['added','improved','fixed']) for (const item of array(release[group], name + '.' + group)) string(item, name, 1000, true);
@@ -112,13 +113,171 @@ export function validateData({ config, characters, changelog, downloads, guide }
   date(kit.date, 'toolkit.date', !!kit.downloadUrl);
   string(kit.description, 'toolkit.description', 2000);
   drive(kit.downloadUrl, 'toolkit.downloadUrl');
-  root(guide, 'guide', ['sections']);
-  for (const section of array(guide.sections, 'sections')) {
-    object(section, 'guide.section', ['title', 'paragraphs']);
-    string(section.title, 'guide.title', 120, true);
-    for (const paragraph of array(section.paragraphs, 'paragraphs')) string(paragraph, 'guide.paragraph', 2000, true);
-  }
+  validateGuide(guide, refs);
+  if (ai !== undefined) validateAI(ai, refs);
+  if (center !== undefined) validateDownloadCenter(center, config, refs);
+  if (experience !== undefined) validateExperience(experience, refs);
   return refs;
+}
+
+function order(value, path) {
+  if (!Number.isSafeInteger(value) || value < 0) fail(path, '排序無效');
+}
+function highlights(values, path, limit = 300) {
+  if (values !== undefined) for (const value of array(values, path)) string(value, path, limit, true);
+}
+function pictures(values, path, refs) {
+  if (values === undefined) return;
+  for (const item of array(values, path)) {
+    object(item, path, ['image','caption']);
+    if (!item.image) fail(path, '請選擇圖片');
+    media(item.image, path, refs);
+    string(item.caption, path, 400);
+  }
+}
+
+// public-editable-guide
+// public-showcase-gallery
+function validateGuide(guide, refs) {
+  root(guide, 'guide', ['sections']);
+  function check(rows, fields, checkRow) {
+    const seen = new Set();
+    for (const row of array(rows, 'guide')) {
+      object(row, 'guide', ['id','title','paragraphs','order','published',...fields]);
+      if (row.id !== undefined) {
+        if (typeof row.id !== 'string' || !idPattern.test(row.id) || seen.has(row.id)) fail('guide', '教學 ID 無效或重複');
+        seen.add(row.id);
+      }
+      if (row.order !== undefined) order(row.order, 'guide');
+      if (row.published !== undefined) publication(row.published, 'guide');
+      string(row.title, 'guide.title', 120, row.published !== false);
+      highlights(row.paragraphs, 'guide.paragraphs', 2000);
+      checkRow(row);
+    }
+  }
+  check(guide.sections, ['topics'], section => {
+    if (section.topics === undefined) return;
+    check(section.topics, ['steps','notes','images'], topic => {
+      highlights(topic.steps, 'guide.steps', 1000);
+      highlights(topic.notes, 'guide.notes', 1000);
+      pictures(topic.images, 'guide.images', refs);
+    });
+  });
+}
+
+export function publicGuide(data) {
+  const visible = rows => rows.filter(row => row.published !== false);
+  return {...data, sections: visible(data.sections).map(section =>
+    section.topics ? {...section, topics:visible(section.topics)} : section)};
+}
+
+// public-ai-features
+// public-ai-category
+// public-ai-overview-highlights
+function validateAI(ai, refs) {
+  root(ai, 'ai-features', ['category','features']);
+  const category = ai.category;
+  object(category, 'ai-features.category', ['name','icon','summary','highlights','exploreLabel','image','caption']);
+  string(category.name, 'ai-features.category.name', 120, true);
+  string(category.summary, 'ai-features.category.summary', 300, true);
+  string(category.exploreLabel, 'ai-features.category.exploreLabel', 120, true);
+  media(category.icon, 'ai-features.category.icon', refs);
+  media(category.image ?? '', 'ai-features.category.image', refs);
+  string(category.caption ?? '', 'ai-features.category.caption', 400);
+  for (const point of array(category.highlights, 'ai-features.category.highlights')) {
+    string(point, 'ai-features.category.highlights', 300, true);
+  }
+  const ids = new Set();
+  for (const [index, feature] of array(ai.features, 'ai-features.features').entries()) {
+    const name = `ai-features[${index}]`;
+    object(feature, name, ['id','name','summary','description','icon','order','published','draft','image','images','highlights','caption','overviewHighlights']);
+    if (typeof feature.id !== 'string' || !idPattern.test(feature.id) || ids.has(feature.id)) fail(name, '功能 ID 無效或重複');
+    ids.add(feature.id);
+    publication(feature.published, name);
+    if (feature.draft !== undefined) publication(feature.draft, name + '.draft');
+    if (!Number.isSafeInteger(feature.order) || feature.order < 0) fail(name, '排序無效');
+    if (feature.published && !feature.draft) {
+      string(feature.name, name + '.name', 120, true);
+      string(feature.summary, name + '.summary', 300, true);
+      string(feature.description, name + '.description', 8000, true);
+      media(feature.icon, name + '.icon', refs);
+      media(feature.image ?? '', name + '.image', refs);
+      string(feature.caption ?? '', name + '.caption', 400);
+      pictures(feature.images, name + '.images', refs);
+      highlights(feature.highlights, name + '.highlights');
+      highlights(feature.overviewHighlights, name + '.overviewHighlights');
+    }
+  }
+}
+
+// public-download-center
+function validateDownloadCenter(center, config, refs) {
+  root(center, 'download-center', ['products']);
+  const products = new Set();
+  for (const product of array(center.products, 'download-center.products')) {
+    const name = 'download-center.product';
+    object(product, name, ['id','name','subtitle','description','logoKey','logo','system','published','status','latestReleaseId','releases']);
+    if (typeof product.id !== 'string' || !idPattern.test(product.id) || products.has(product.id)) fail(name, '產品 ID 無效或重複');
+    products.add(product.id);
+    if (!['development','released'].includes(product.status) || !['studioLogo','linkLogo','kikiLogo'].includes(product.logoKey)) fail(name, '產品狀態或 LOGO 欄位無效');
+    publication(product.published, name);
+    string(product.name, name + '.name', 120, product.published);
+    string(product.subtitle, name + '.subtitle', 180);
+    string(product.description ?? '', name + '.description', 2000);
+    string(product.system, name + '.system', 500);
+    if (product.logo && !mediaPattern.test(product.logo)) fail(name, '產品 LOGO 無效');
+    if (product.published) {
+      const logo = product.logo || config[product.logoKey];
+      if (!logo) fail(name, '公開產品需要 LOGO');
+      media(logo, name + '.logo', refs);
+    }
+    const releases = new Set(), versions = new Set(), visible = new Set();
+    for (const item of array(product.releases, name + '.releases')) {
+      const release = name + '.release';
+      object(item, release, ['id','version','date','published','notes','installer','portable']);
+      if (typeof item.id !== 'string' || !idPattern.test(item.id) || releases.has(item.id)) fail(release, '版本 ID 無效或重複');
+      releases.add(item.id);
+      publication(item.published, release);
+      const publicRelease = product.published && product.status === 'released' && item.published;
+      const legacy = product.id === 'mofulink' && item.id === 'current';
+      version(item.version, release, publicRelease && !legacy);
+      date(item.date, release, publicRelease && !legacy);
+      if (item.version) {
+        const key = item.version.toLowerCase();
+        if (versions.has(key)) fail(release, '版本號重複');
+        versions.add(key);
+      }
+      for (const note of array(item.notes ?? [], release + '.notes')) string(note, release + '.notes', 1000, true);
+      let assetCount = 0;
+      for (const asset of [item.installer,item.portable]) {
+        if (asset === null) continue;
+        object(asset, release, ['url','published','size']);
+        publication(asset.published, release);
+        const publicAsset = publicRelease && asset.published;
+        if (publicAsset || asset.url !== '') {
+          if (typeof asset.url !== 'string' || !asset.url.startsWith('https://') || /[\\\s]/.test(asset.url)) fail(release, '下載網址須為 HTTPS');
+          const parsed = https(asset.url, release);
+          if (parsed.hostname === 'drive.google.com') drive(asset.url, release, true);
+        }
+        string(asset.size, release + '.size', 80, publicAsset && !legacy);
+        if (publicAsset) assetCount++;
+      }
+      if (publicRelease && !assetCount) fail(release, '公開版本需要公開的下載檔案');
+      if (publicRelease) visible.add(item.id);
+    }
+    if (product.latestReleaseId !== null && !releases.has(product.latestReleaseId) ||
+        visible.size && !visible.has(product.latestReleaseId)) fail(name, '最新版本須指向有效公開版本');
+  }
+}
+
+export function publicDownloadCenter(center) {
+  return {schemaVersion: 1, products: center.products.filter(product => product.published).map(product => {
+    const releases = product.status === 'released' ? product.releases.filter(release => release.published).map(release => ({
+      ...release, installer: release.installer?.published ? release.installer : null,
+      portable: release.portable?.published ? release.portable : null
+    })) : [];
+    return {...product, latestReleaseId: releases.length ? product.latestReleaseId : null, releases};
+  })};
 }
 
 export async function readMedia(project, ref) {
@@ -134,4 +293,63 @@ export async function readMedia(project, ref) {
   if (!signatures[match[2]].some(signature => bytes.subarray(0, signature.length).equals(signature))) fail(ref, '圖片格式無效');
   if (match[2] === 'webp' && bytes.toString('ascii', 8, 12) !== 'WEBP') fail(ref, '圖片格式無效');
   return bytes;
+}
+
+// public-experience
+function validateExperience(value, refs) {
+  const name = 'experience';
+  root(value, name, ['enabled','title','introduction','pet','windows','faq']);
+  publication(value.enabled, name);
+  string(value.title, name + '.title', 120, value.enabled);
+  string(value.introduction, name + '.introduction', 500, value.enabled);
+  const pet = value.pet;
+  object(pet, name + '.pet', ['name','normal','frame','idleLine','reactions']);
+  string(pet.name, name + '.pet.name', 120, Boolean(pet.normal));
+  string(pet.idleLine, name + '.pet.idleLine', 120);
+  if (Boolean(pet.normal) !== Boolean(pet.frame)) fail(name, '桌寵立繪及對話框素材請同時提供');
+  for (const key of ['normal','frame']) media(pet[key], name + '.pet.' + key, refs);
+
+  function checkRows(rows, field, fields, check) {
+    const ids = new Set();
+    for (const [index, row] of array(rows, field).entries()) {
+      const path = field + '[' + index + ']';
+      object(row, path, ['id','image','order','enabled',...fields]);
+      if (typeof row.id !== 'string' || !idPattern.test(row.id) || ids.has(row.id)) fail(path, 'ID 無效或重複');
+      ids.add(row.id);
+      publication(row.enabled, path);
+      if (!Number.isSafeInteger(row.order) || row.order < 0) fail(path, '排序無效');
+      media(row.image, path + '.image', refs);
+      check(row, path);
+    }
+  }
+  checkRows(pet.reactions, name + '.pet.reactions', ['target','lines'], (row, path) => {
+    if (!['head','body'].includes(row.target)) fail(path, '需指定頭部或身體');
+    if (row.enabled && (!row.image || !row.lines?.length || !pet.normal)) fail(path, '啟用反應需要桌寵、表情及台詞');
+    for (const line of array(row.lines, path + '.lines')) string(line, path + '.lines', 120, true);
+  });
+  checkRows(value.windows, name + '.windows', ['title','description','images','highlights','caption'], (row, path) => {
+    string(row.title, path + '.title', 120, row.enabled);
+    string(row.description, path + '.description', 400, row.enabled);
+    pictures(row.images, path + '.images', refs);
+    string(row.caption ?? '', path + '.caption', 400);
+    highlights(row.highlights, path + '.highlights');
+  });
+
+  const faq = value.faq;
+  object(faq, name + '.faq', ['enabled','question','intro','steps','precaution','alert']);
+  publication(faq.enabled, name + '.faq');
+  for (const key of ['question','intro','precaution','alert']) string(faq[key], name + '.faq.' + key, 800, faq.enabled);
+  const steps = array(faq.steps, name + '.faq.steps');
+  if (faq.enabled && !steps.length) fail(name + '.faq', '啟用 FAQ 需要操作步驟');
+  for (const step of steps) string(step, name + '.faq.steps', 400, true);
+}
+
+export function publicExperience(data) {
+  const enabled = data.enabled;
+  const pet = enabled ? data.pet : {name:'',normal:'',frame:'',idleLine:'',reactions:[]};
+  const select = rows => rows.filter(row => row.enabled).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id, 'en'));
+  return {...data,
+    title: enabled ? data.title : '', introduction: enabled ? data.introduction : '',
+    pet: {...pet, reactions: select(pet.reactions)}, windows: enabled ? select(data.windows) : [],
+    faq: data.faq.enabled ? data.faq : {enabled:false,question:'',intro:'',steps:[],precaution:'',alert:''}};
 }

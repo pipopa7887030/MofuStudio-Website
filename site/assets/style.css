@@ -191,8 +191,8 @@ body[data-page=kiki] #header, body[data-page=kiki] #footer { background: #34234b
 
 
 /* AI feature card: match the surrounding feature cards without changing other accordions. */
-.feature-card.ai-feature-card { margin-bottom: 0; }
-.ai-feature-dialog .ai-feature-item { margin: 0 0 8px; border-radius: 12px; box-shadow: none; }
+.feature-card.ai-feature-card { margin-bottom: 0; overflow-wrap: anywhere; }
+.ai-feature-dialog .ai-feature-item { margin: 0 0 8px; border-radius: 12px; box-shadow: none; overflow-wrap: anywhere; }
 .ai-feature-dialog .ai-feature-item:last-child { margin-bottom: 0; }
 .ai-feature-dialog .ai-feature-item > summary { padding: 12px 14px; }
 .ai-feature-dialog .ai-feature-item > .accordion-body { padding: 0 14px 12px; }
@@ -207,7 +207,50 @@ html.ai-dialog-open { overflow: hidden; }
 .ai-dialog-header h2 { margin: 0; }
 .ai-dialog-close { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #f0e3f1; color: var(--purple); font-size: 24px; }
 .ai-dialog-content { padding: 18px 22px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.ai-project-count { margin: 0 0 12px; }
 @media (max-width: 700px) {
   .ai-feature-dialog { position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: 100%; border-radius: 22px 22px 0 0; }
   .ai-dialog-content { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+}
+
+.ai-icon { object-fit: contain; }
+.ai-item-name { display: inline-flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.ai-item-name .feature-icon { flex: none; width: 28px; height: 28px; margin: 0; border-radius: 8px; }
+
+/* MofuLink interface showcase */
+.experience { margin-block: 48px 32px; scroll-margin-top: 96px; }
+.experience-stage { width: min(100%, 460px); margin: 0 auto 24px; }
+.experience-art { position: relative; width: 74%; aspect-ratio: 1; margin-inline: auto; }
+.experience-pet, .experience-frame { display: block; width: 100%; height: 100%; object-fit: contain; }
+.experience-hit { position: absolute; left: 18%; width: 64%; padding: 0; border: 0; background: transparent; border-radius: 20px; cursor: pointer; touch-action: manipulation; }
+.experience-head { top: 5%; height: 54%; }
+.experience-body { bottom: 0; height: 41%; }
+.experience-hit:focus-visible { outline: 2px solid var(--purple); }
+.experience-dialogue { position: relative; aspect-ratio: 3; }
+.experience-line { position: absolute; inset: 15% 16%; display: grid; place-items: center; text-align: center; overflow: auto; overflow-wrap: anywhere; margin: 0; color: #452a5c; font-size: clamp(.82rem, 2.6vw, 1.1rem); line-height: 1.36; }
+.experience-faq { margin-block: 36px 20px; overflow-wrap: anywhere; }
+
+.showcase-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:clamp(16px,4vw,48px); padding-block:clamp(28px,5vw,64px); }
+.showcase-row + .showcase-row { border-block-start:1px solid var(--line); }
+.showcase-row:first-child { padding-block-start:0; }
+.showcase-row:nth-child(even) .showcase-copy { grid-column:2; grid-row:1; }
+.showcase-row:nth-child(even) > :nth-child(2) { grid-column:1; grid-row:1; }
+.showcase-row .experience-stage { margin:0 auto; }
+.showcase-copy { min-width:0; overflow-wrap:anywhere; }
+.showcase-copy h2 { margin:0 0 .5em; }
+.showcase-copy .button { width:auto; }
+.showcase-gallery { min-width:0; margin:0; }
+.showcase-empty { width:100%; aspect-ratio:4/3; border:1px solid var(--line); border-radius:12px; }
+.showcase-zoom { display:block; width:100%; aspect-ratio:4/3; padding:0; border:1px solid var(--line); border-radius:12px; background:var(--paper); }
+.showcase-row .showcase-zoom { background:transparent; }
+.showcase-photo { width:100%; height:100%; object-fit:contain; }
+.showcase-controls { display:flex; justify-content:space-between; gap:6px; align-items:center; margin-top:8px; }
+.showcase-controls button { min-width:0; padding-inline:10px; }
+.showcase-caption { height:3.5em; overflow:auto; color:var(--muted); margin-block:8px; overflow-wrap:anywhere; }
+.showcase-close { display:flex; margin:0 0 8px auto; }
+.ai-feature-item .showcase-gallery, .accordion-body > .showcase-gallery { margin-block:12px; }
+@media(max-width:700px) {
+  .showcase-row { grid-template-columns:minmax(0,1fr); }
+  .showcase-row:nth-child(even) .showcase-copy,
+  .showcase-row:nth-child(even) > :nth-child(2) { grid-column:auto; grid-row:auto; }
 }

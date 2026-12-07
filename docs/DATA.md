@@ -23,6 +23,20 @@
 
 靜態建置只公開選定字體所需的 WOFF2 及授權。私人管理工具使用官網原始碼中的全部核准字體做本機預覽。
 
+## AI 智慧輔助
+
+`ai-features.json` 使用版本 1，包括 `category` 與 `features`。
+
+| 欄位 | 意義 |
+| --- | --- |
+| `category.name`、`category.icon`、`category.summary` | 主分類名稱、可選圖片路徑及首頁簡介。空圖示保留原菱形。 |
+| `category.highlights`、`category.exploreLabel` | 功能介紹頁主卡片的功能特點，依陣列順序顯示。探索按鈕文字可編輯。 |
+| `features[].id`、`order` | 唯一且穩定的 ID。非負整數排序，同值按 ID 排列。 |
+| `features[].name`、`summary`、`description`、`icon` | 功能名稱、簡介、每行一項的詳細功能特點，以及可選圖片路徑。 |
+| `features[].published`、`draft` | 只有選為公開且未標為草稿的功能及其必要圖片會發佈。草稿旗標可省略。 |
+
+建置會在 MofuLink 首頁與功能介紹頁產生 CSS 雜湊版本，以及由 JavaScript 與公開 AI 資料共同決定的版本。瀏覽器以相同資料版本參數讀取 AI JSON。純資料發布可更新版本，前台程式碼會沿用。
+
 ## 角色
 
 | 欄位 | 意義 |
@@ -43,6 +57,20 @@
 
 下載使用 `https://drive.google.com/file/d/<ID>/view` 或帶單一檔案 ID 的 Drive `/open`、`/uc` 分享格式。公開資料僅適用角色 ZIP 和工具包。資料檢查能驗證網址格式，公開分享權限應用無痕視窗另行確認。公開文字欄位採純文字。
 
+## 獨立下載中心
+
+`download-center.json` 的版本、產品、可見性及連結規格見 [下載中心交接](../DOWNLOAD-CENTER.md)。
+
 ## 圖片
 
 新上傳的品牌圖、首頁主視覺及角色封面共用 PNG、WebP、JPG／JPEG／JFIF、BMP、靜態 GIF。管理工具依檔案內容辨識格式。網站繼續使用 `media/<公開圖檔 SHA-256>.<png|jpg|gif|webp>`。JPEG 類使用 `.jpg` 並保留原始位元組。BMP 無損轉為 PNG，原始 BMP 保留在管理工具及本機備份中。圖鑑以固定 3:4 顯示框完整置中原圖。
+
+## 介面展示與常見問題
+
+`data/experience.json` 由 MofuLink 首頁、使用指南與獨立下載中心共用。Manager 的「介面展示」頁籤可管理此資料。啟用的互動需同時具備桌寵原始立繪、對話框素材、表情與台詞。視窗介紹可先保留文字，取得實際 Windows 截圖後再上傳。圖片使用現有的內容雜湊路徑。網站建置過濾停用項目及圖片；FAQ 與體驗區塊可分別啟用。發布 FAQ 前，請核對實際發送的 Windows 檔案、簽章、SHA-256 與警告類型。
+
+新增的程式展示位於 `mofulink/showcase/`。`experience.json` 的視窗仍可使用原有 `image`，亦可加入 `caption`、`highlights` 以及 `images`。圖集項目使用 `{image, caption}`。`ai-features.json` 主分類可設定主圖片及其說明，各個公開功能可填寫主圖片、多圖和功能特色。所有圖片仍引用舊的 SHA-256 資源路徑。
+
+AI 功能的 `overviewHighlights` 獨立提供給功能介紹彈窗，每項最多 300 字。程式展示彈窗使用原有的 `summary`、`description`、`highlights` 與圖集。舊資料可省略 `overviewHighlights`，並在 Manager 的「功能介紹彈窗」區塊補上簡短條列。
+
+`guide.json` 的 `sections` 保留舊的 `title`、`paragraphs`。可用 `id`、`order`、`published` 及 `topics` 管理雙層指南。教學項目支援 `paragraphs`、`steps`、`notes` 及 `images`。隱藏分類及教學不會進入公開建置。Windows 安全性警告使用獨立 FAQ 的已驗證處理文字，並在指南教學中保留可編輯補充內容。`changelog.json` 改由獨立下載中心讀取，舊紀錄沒有 `order` 時仍依日期及版本顯示。

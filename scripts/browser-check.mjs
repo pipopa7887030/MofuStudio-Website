@@ -70,7 +70,7 @@ try {
     ['', 'MofuStudio', '01-brand'], ['mofulink/','MofuLink','02-mofulink'],
     ['mofulink/features/','功能介紹','03-features'], ['mofulink/characters/','角色圖鑑','04-characters'],
     ['mofulink/studio/','角色創作工坊','05-studio'], ['mofulink/guide/','使用指南','06-guide'],
-    ['mofulink/changelog/','版本更新','07-changelog'], ['mofukiki/','MofuKiki','08-mofukiki']
+    ['mofulink/showcase/','程式展示','07-showcase'], ['mofukiki/','MofuKiki','08-mofukiki']
   ];
   for (const [path, heading, file] of routes) {
     await open(page,path,heading);
@@ -299,10 +299,14 @@ try {
   assert.equal((await page.request.get(base+'mofulink/characters/test-hidden/')).status(),404);
   const publicData = await (await page.request.get(base+'data/characters.json')).json();
   assert.equal(publicData.characters.some(role => role.id === 'test-hidden'),false);
-  await open(page,'mofulink/changelog/','版本更新');
-  assert.equal(await page.locator('details[open] summary strong').textContent(),'2.0.0 • 最新測試');
-  await page.getByText('1.0.0 • 歷史測試').click();
-  assert.equal(await page.locator('details[open]').count(),2);
+  assert.equal((await page.request.get(base+'mofulink/changelog/')).status(),404);
+  await open(page,'download/','官方下載中心');
+  const updates = page.locator('.dc-updates');
+  assert.equal(await updates.getAttribute('open'),null);
+  await updates.locator('summary').first().click();
+  assert.match(await updates.locator('.dc-release summary').first().textContent(),/2.0.0 · 最新測試/);
+  await updates.getByText(/1.0.0 · 歷史測試/).click();
+  assert.equal(await updates.locator('.dc-release[open]').count(),1);
   assert.deepEqual(failures,[]);
   await stop();
   for (const choice of [

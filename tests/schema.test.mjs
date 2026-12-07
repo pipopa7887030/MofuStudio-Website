@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readMedia, validateData } from '../schema.mjs';
-import { MODES, makePrompt } from '../site/assets/prompt.js';
+import { publicDownloadCenter, publicExperience, publicGuide, readMedia, validateData } from '../schema.mjs';
+import { DIALOGUE_MODES, MODES, makePrompt } from '../site/assets/prompt.js';
 
 function fixture() {
   const names = {config:'site-config',characters:'characters',changelog:'changelog',downloads:'downloads',guide:'guide'};
@@ -21,6 +21,30 @@ test('published role, default site and toolkit specifications', () => {
   const data = fixture();
   data.characters.characters = [role];
   assert.doesNotThrow(() => validateData(data));
+});
+test('public AI records validate their text and icon; private drafts do not expose icon refs', () => {
+  const data = fixture();
+  const seed = JSON.parse(readFileSync(new URL('../data/ai-features.json', import.meta.url), 'utf8'));
+  const icon = 'media/' + 'e'.repeat(64) + '.png';
+  const draft = {id:'pending', name:'', summary:'', description:'', icon, order:1, published:false};
+  data.ai = {...seed, features:[...seed.features,draft]};
+  assert.equal(validateData(data).has(icon), false);
+  draft.published = true;
+  assert.throws(() => validateData(data), /ai-features.*name/);
+  draft.draft = true;
+  assert.equal(validateData(data).has(icon), false);
+  Object.assign(draft,{name:'第二項驗收功能',summary:'簡介',description:'說明'});
+  draft.draft = false;
+  assert.ok(validateData(data).has(icon));
+  draft.overviewHighlights = [''];
+  assert.throws(() => validateData(data), /overviewHighlights/);
+  draft.overviewHighlights = ['簡短功能特色'];
+  assert.ok(validateData(data).has(icon));
+  data.ai.category = {...seed.category, icon, highlights:['第一項', '第二項']};
+  assert.ok(validateData(data).has(icon));
+  assert.throws(() => validateData({...data, ai:{...data.ai, category:{...data.ai.category, highlights:['']}}}), /highlights/);
+  draft.id = seed.features[0].id;
+  assert.throws(() => validateData(data), /重複/);
 });
 test('rejects duplicate IDs, future schemas and additional private fields', () => {
   for (const update of [
@@ -72,17 +96,33 @@ test('v1 role details accept legacy data and missing public downloads', () => {
   data.characters.characters[1].englishName = 2;
   assert.throws(() => validateData(data), /englishName/);
 });
-test('all GPT modes support blank optional fields and request output validation', () => {
-  for (const [mode, [label]] of Object.entries(MODES)) {
-    const prompt = makePrompt(mode);
+test('GPT prompts keep four modes and use only three dialogue submodes', () => {
+  assert.deepEqual(Object.keys(MODES), ['full','assets','dialogue','update']);
+  assert.deepEqual(Object.keys(DIALOGUE_MODES), ['full','fill','targeted']);
+  for (const [mode,[label]] of Object.entries(MODES)) {
+    const prompt = makePrompt(mode, {}, 'fill');
     assert.ok(prompt.includes(label));
+    assert.match(prompt, /全新對話/);
     assert.match(prompt, /Character Studio/);
+    assert.match(prompt, /DIALOGUE_WRITING\.md/);
     assert.match(prompt, /保留原角色 ID/);
-    assert.match(prompt, /角色 ZIP/);
     assert.match(prompt, /輸出前依工具包驗證/);
     assert.doesNotMatch(prompt, /undefined/);
+    if (mode !== 'dialogue') assert.doesNotMatch(prompt, /缺少及不足台詞補齊/);
   }
-  assert.match(makePrompt('dialogue', {name:'  阿星  '}), /角色名稱：阿星/);
+  assert.match(makePrompt('full'), /可匯入角色 ZIP/);
+  assert.match(makePrompt('assets'), /只有我要求封裝時/);
+  assert.match(makePrompt('update'), /同 ID 更新包/);
+  for (const [mode,[label]] of Object.entries(DIALOGUE_MODES)) {
+    const prompt = makePrompt('dialogue', {name:'  阿星  '}, mode);
+    assert.ok(prompt.includes(label));
+    assert.match(prompt, /角色名稱：阿星/);
+    assert.match(prompt, /單獨驗證 dialogues\.json/);
+    assert.match(prompt, /只有我另要求封裝/);
+  }
+  assert.match(makePrompt('dialogue', {}, 'fill'), /目前生效的台詞快照/);
+  assert.match(makePrompt('dialogue', {}, 'fill'), /每個變更事件須帶齊原有效台詞及追加句/);
+  assert.match(makePrompt('dialogue', {}, 'targeted'), /省略未指定事件與欄位/);
 });
 
 test('appearance accepts the built-in families and their native weights', () => {
@@ -95,4 +135,60 @@ test('appearance accepts the built-in families and their native weights', () => 
     data.config.appearance = {font:'xiaolai',weight:400,spacing:0,size:100,...overrides};
     assert.throws(() => validateData(data),/網站外觀/);
   }
+});
+
+test('download center preserves commissioned links and filters drafts and private assets', () => {
+  const data = fixture();
+  const center = JSON.parse(readFileSync(new URL('../data/download-center.json', import.meta.url), 'utf8'));
+  data.config.linkLogo = 'media/' + 'a'.repeat(64) + '.png';
+  data.config.kikiLogo = 'media/' + 'b'.repeat(64) + '.png';
+  const first = center.products[0];
+  const original = structuredClone(first.releases[0]);
+  first.releases.push({
+    id:'example-draft', version:'', date:'', published:false,
+    installer:{url:'https://example.invalid/draft.zip',published:false,size:''},portable:null
+  });
+  first.releases[0].portable.published = false;
+  data.center = center;
+  validateData(data);
+  const projected = publicDownloadCenter(center);
+  assert.deepEqual(projected.products[0].releases[0].installer,original.installer);
+  assert.equal(projected.products[0].releases[0].portable,null);
+  assert.equal(projected.products[0].releases.length,1);
+  first.latestReleaseId = 'example-draft';
+  assert.throws(()=>validateData(data),/最新版本/);
+  first.latestReleaseId = original.id;
+  first.releases[0].installer.url = 'https://drive.google.com/drive/folders/example';
+  assert.throws(()=>validateData(data),/Google Drive/);
+});
+
+test('experience independently hides private rows, assets and sections', () => {
+  const experience = JSON.parse(readFileSync(new URL('../data/experience.json', import.meta.url), 'utf8'));
+  const privateImage = 'media/' + 'a'.repeat(64) + '.png';
+  const draft = {id:'draft',title:'',description:'',enabled:false,order:0,image:privateImage};
+  const publicCount = experience.windows.length;
+  experience.windows.unshift(draft);
+  const files = {...fixture(), experience};
+  assert.ok(validateData(files).has(privateImage));
+  const publicData = publicExperience(experience);
+  assert.equal(publicData.windows.length, publicCount);
+  assert.equal(experience.windows.length, publicCount + 1);
+  assert.ok(!validateData({...files, experience:publicData}).has(privateImage));
+  assert.ok(publicExperience({...experience, enabled:false}).faq.enabled);
+  assert.equal(publicExperience({...experience, enabled:false}).pet.normal, '');
+  assert.throws(() => validateData({...files,experience:{...experience,windows:[draft,draft]}}), /ID/);
+});
+
+test('guide hides entire private categories and individual unpublished lessons with their media', () => {
+  const hidden = {id:'offline', title:'內部', published:false, images:[{image:'media/'+ 'c'.repeat(64) +'.png',caption:''}]};
+  const shown = {id:'visible', title:'公開', steps:['開啟設定']};
+  const guide = {schemaVersion:1, sections:[
+    {id:'help',title:'使用指南',topics:[hidden,shown]},
+    {id:'internal',title:'內部說明',published:false,topics:[shown]}
+  ]};
+  assert.ok(validateData({...fixture(), guide}).has(hidden.images[0].image));
+  const result = publicGuide(guide);
+  assert.deepEqual(result.sections.map(row=>row.id), ['help']);
+  assert.deepEqual(result.sections[0].topics.map(row=>row.id), ['visible']);
+  assert.ok(!validateData({...fixture(), guide:result}).has(hidden.images[0].image));
 });

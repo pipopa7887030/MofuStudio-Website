@@ -1,5 +1,6 @@
-import { MODES, makePrompt } from './prompt.js';
+import { DIALOGUE_MODES, MODES, makePrompt } from './prompt.js?v=studio-v1.1';
 import { applyAppearance } from './appearance.js';
+import { loadExperience, renderExperience, renderSmartScreen, gallery } from './experience.js';
 
 const root = new URL('../', import.meta.url);
 const url = (path = '') => new URL(path, root).href;
@@ -9,18 +10,15 @@ const footer = document.querySelector('#footer');
 const page = document.body.dataset.page;
 const navigation = [
   ['link', '首頁', 'mofulink/'], ['features', '功能介紹', 'mofulink/features/'],
+  ['showcase', '程式展示', 'mofulink/showcase/'],
   ['characters', '角色圖鑑', 'mofulink/characters/'], ['studio', '角色創作工坊', 'mofulink/studio/'],
-  ['guide', '使用指南', 'mofulink/guide/'], ['changelog', '版本更新', 'mofulink/changelog/']
+  ['guide', '使用指南', 'mofulink/guide/']
 ];
 const features = [
   ['companion', '♡', '桌面陪伴', '讓喜歡的角色陪你度過日常。', ['日常互動及豐富表情', '桌寵模式及固定立繪模式', '角色大小及透明度調整', '專屬對話框與文字設定', '個別角色外觀記憶']],
-  ['coach', '◇', 'AI 智慧輔助', '探索更多智慧功能，讓陪伴不只於日常。', ['即時遊戲畫面辨識', '智慧分析及策略建議', '角色專屬 AI 教學互動', '即時情境輔助', '多元 AI 功能擴充']],
+  ['coach', '◇'],
   ['creation', '✦', '角色創作', '把自己的故事帶進桌面。', ['自訂角色 ZIP 匯入及更新', '專屬性格及互動台詞', '自訂基本表情及特殊立繪', '個人化對話框', 'Character Studio 創作工具']]
 ];
-
-const aiFeatures = [
-  ['coach', '◇', '日麻 AI 教練', '在每一巡裡理解更多選擇。', ['即時打法及出牌建議', '進攻與防守分析', '大牌發展及局勢判斷', '三人及四人麻將', '詳細教學及角色互動']],
- ];
 
 function el(tag, className, ...children) {
   const element = document.createElement(tag);
@@ -83,8 +81,8 @@ function accordion(heading, children, open) {
   item.open = open;
   return item;
 }
-async function data(name) {
-  const response = await fetch(url(`data/${name}.json`));
+async function data(name, version = '') {
+  const response = await fetch(url(`data/${name}.json`) + version);
   if (!response.ok) throw new Error(`無法載入 ${name}`);
   const payload = await response.json();
   if (payload.schemaVersion !== 1) throw new Error('網站資料版本不相容');
@@ -161,52 +159,104 @@ function brand() {
     link(el('div', 'entry-card-content', picture(logo, '', 'product-logo', [1254, 1254]), el('p', 'eyebrow', kicker),
       el('h2', '', name), el('p', 'entry-card-copy', description)), url(path), `entry-card ${style}`))));
 }
-function linkHome() {
+async function linkHome() {
+  const { category } = await aiData();
   main.append(el('section', 'link-hero',
     el('div', 'hero-copy', el('p', 'eyebrow', 'YOUR LITTLE COMPANION'), el('h1', '', 'MofuLink'),
       el('p', 'lead', '讓每一天，都有可愛的陪伴。'),
       el('p', 'intro', '不只是桌寵，也是你的日常夥伴。'),
       el('div', 'actions', link('探索角色', url('mofulink/characters/'), 'button'), community('加入社群'))),
     picture(config.linkHero, '小紫音半身立繪', 'link-art', [1312, 1199])));
-  main.append(el('section', 'feature-grid', ...features.map(([id, icon, name, description]) =>
-    link(el('div', '', el('span', 'feature-icon', icon), el('h2', '', name), el('p', '', description)),
-      url(`mofulink/features/#${id}`), 'feature-card'))));
+  main.append(el('section', 'feature-grid', ...features.map(([id, icon, name, description]) => {
+    const isAI = id === 'coach';
+    if (isAI && !category) return null;
+    return link(el('div', '', isAI ? aiIcon(category.icon, icon) : el('span', 'feature-icon', icon),
+      el('h2', '', isAI ? category.name : name), el('p', '', isAI ? category.summary : description)),
+    url(`mofulink/features/#${id}`), 'feature-card');
+  })));
 }
-function featurePage() {
+
+async function showcase() {
+  const [experience, {category, features: records = []}] = await Promise.all([experienceData(), aiData()]);
+  main.append(title('MOFULINK SHOWCASE', '程式展示'));
+  const ai = category && aiFeatureCard(category, records, location.hash.slice(1), true);
+  const presentation = renderExperience(experience, root, ai, category);
+  if (presentation) main.append(presentation);
+}
+
+function experienceData() {
+  return loadExperience(root, new URL(import.meta.url).search).catch(() => null);
+}
+
+function aiData() {
+  return data('ai-features', new URL(import.meta.url).search).catch(() => ({}));
+}
+function aiIcon(ref, fallback = '') {
+  return isMedia(ref) ? picture(ref, '', 'feature-icon ai-icon', [38, 38]) : fallback && el('span', 'feature-icon', fallback);
+}
+function aiFeatureCard(category, records, hash, showcase = false) {
+  const trigger = el('button', 'button ghost ai-feature-trigger', (showcase ? '查看詳細展示' : category.exploreLabel), el('span', '', '⌄'));
+  trigger.type = 'button';
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  const close = el('button', 'ai-dialog-close', '×');
+  close.type = 'button';
+  close.setAttribute('aria-label', '關閉 AI 輔助功能');
+  const heading = el('h2', '', showcase ? 'AI 智慧輔助詳細展示' : 'AI 輔助功能');
+  heading.id = 'ai-dialog-title';
+  const items = records.filter(record => record.published && !record.draft)
+    .sort((a,b) => a.order - b.order || a.id.localeCompare(b.id));
+  const dialog = el('dialog', 'ai-feature-dialog', el('div', 'ai-dialog-header', heading, close),
+    el('div', 'ai-dialog-content',
+      showcase ? null : el('p', 'ai-project-count muted', `目前提供 ${items.length} 項 AI 輔助功能`),
+      ...items.map(item => {
+        const points = showcase ? item.highlights : item.overviewHighlights;
+        const highlights = points?.length ? el('ul', '', ...points.map(point => el('li', '', point))) : null;
+        const section = accordion(el('span', 'ai-item-name', aiIcon(item.icon) || null, item.name),
+          showcase ? [el('p', '', item.summary),
+            el('ul', '', ...item.description.split(/\r?\n/).map(text => text.trim()).filter(Boolean).map(text => el('li', '', text))),
+            highlights, gallery(root, item.image, item.images, item.name, item.caption)] : [highlights],
+          showcase && hash === 'ai-' + item.id);
+        section.classList.add('ai-feature-item');
+        return section;
+      })));
+  dialog.setAttribute('aria-labelledby', heading.id);
+  const open = () => {
+    if (!showcase) dialog.querySelectorAll('.ai-feature-item[open]').forEach(item => { item.open = false; });
+    dialog.showModal();
+    document.documentElement.classList.add('ai-dialog-open');
+    close.focus({ preventScroll: true });
+  };
+  trigger.disabled = showcase && items.length === 0;
+  trigger.addEventListener('click', open);
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    document.documentElement.classList.remove('ai-dialog-open');
+    trigger.focus({ preventScroll: true });
+  });
+  document.body.append(dialog);
+  if (items.some(item => hash === 'ai-' + item.id)) requestAnimationFrame(open);
+  if (showcase) return trigger;
+  const card = el('article', 'feature-card ai-feature-card', aiIcon(category.icon, '◇'), el('h2', '', category.name),
+    el('ul', '', ...category.highlights.map(point => el('li', '', point))), trigger);
+  card.id = 'coach';
+  return card;
+}
+async function featurePage() {
+  const { category, features: records = [] } = await aiData();
+  const hash = location.hash.slice(1);
   main.append(title('MOFULINK FEATURES', '功能介紹'), el('div', 'feature-grid', ...features.map(([id, icon, heading, , items]) => {
-    if (id === 'coach') {
-      const trigger = el('button', 'button ghost ai-feature-trigger', '探索 AI 輔助功能', el('span', '', '⌄'));
-      trigger.type = 'button';
-      trigger.setAttribute('aria-haspopup', 'dialog');
-      const close = el('button', 'ai-dialog-close', '×');
-      close.type = 'button';
-      close.setAttribute('aria-label', '關閉 AI 輔助功能');
-      const headingNode = el('h2', '', 'AI 輔助功能');
-      headingNode.id = 'ai-dialog-title';
-      const dialog = el('dialog', 'ai-feature-dialog',
-        el('div', 'ai-dialog-header', headingNode, close),
-        el('div', 'ai-dialog-content', ...aiFeatures.map(([key, symbol, name, description, points]) =>
-          el('details', 'accordion ai-feature-item', el('summary', '', name),
-            el('div', 'accordion-body', el('p', '', description),
-              el('ul', '', ...points.map(point => el('li', '', point))))))));
-      dialog.setAttribute('aria-labelledby', headingNode.id);
-      trigger.addEventListener('click', () => { dialog.showModal(); document.documentElement.classList.add('ai-dialog-open'); close.focus(); });
-      close.addEventListener('click', () => dialog.close());
-      dialog.addEventListener('click', event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } });
-      dialog.addEventListener('close', () => { document.documentElement.classList.remove('ai-dialog-open'); trigger.focus({ preventScroll: true }); });
-      document.body.append(dialog);
-      const card = el('article', 'feature-card ai-feature-card',
-        el('span', 'feature-icon', icon), el('h2', '', heading),
-        el('ul', '', ...items.map(item => el('li', '', item))), trigger);
-      card.id = id;
-      return card;
-    }
+    if (id === 'coach') return category ? aiFeatureCard(category, records, hash) : null;
     const card = el('article', 'feature-card', el('span', 'feature-icon', icon), el('h2', '', heading),
       el('ul', '', ...items.map(item => el('li', '', item))));
     card.id = id;
     return card;
   })));
-  if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+  if (hash) requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView());
 }
 const characterPath = id => url(`mofulink/characters/${encodeURIComponent(id)}/`);
 const downloadRole = (role, style, label = '下載角色 ZIP') => external(label, drive(role.downloadUrl), style);
@@ -290,10 +340,10 @@ async function studio() {
   const { toolkit } = await data('downloads');
   const steps = [
     '準備 Character Studio 工具包。首次使用請到本頁底部下載。',
-    '準備角色圖片，最少只需要一張普通立繪。',
+    '製作角色 ZIP 時準備至少一張普通立繪。只寫台詞時，準備角色設定或現有台詞。',
     '使用下方 GPT 指令產生器。',
     '上傳工具包與素材至 ChatGPT，再貼上指令。',
-    '下載完成的角色 ZIP 並匯入 MofuLink。'
+    '按所選類型取得成果。完整角色 ZIP 可匯入 MofuLink，台詞 JSON 可獨立驗證及交付。'
   ];
   main.append(title('CHARACTER STUDIO', '角色創作工坊'),
     el('section', 'panel', el('h2', '', '簡單五步，完成創作'), el('ol', 'steps', ...steps.map(step => el('li', '', step)))));
@@ -303,6 +353,14 @@ async function studio() {
     option.value = key;
     mode.append(option);
   }
+  const dialogueMode = el('select', '');
+  for (const [key, [name]] of Object.entries(DIALOGUE_MODES)) {
+    const option = el('option', '', name);
+    option.value = key;
+    dialogueMode.append(option);
+  }
+  const dialogueLabel = el('label', '', '台詞製作方式', dialogueMode);
+  const dialogueSection = el('div', '', dialogueLabel);
   const fields = [
     ['name', '角色名稱'], ['species', '角色種族'], ['personality', '角色性格'], ['voice', '說話風格']
   ].map(([key, name]) => {
@@ -314,8 +372,12 @@ async function studio() {
   const preview = el('textarea', 'prompt');
   preview.readOnly = true;
   preview.rows = 11;
-  const refresh = () => { preview.value = makePrompt(mode.value, Object.fromEntries(fields.map(([key, input]) => [key, input.value]))); };
+  const refresh = () => {
+    dialogueSection.hidden = dialogueMode.disabled = mode.value !== 'dialogue';
+    preview.value = makePrompt(mode.value, Object.fromEntries(fields.map(([key, input]) => [key, input.value])), dialogueMode.value);
+  };
   mode.addEventListener('change', refresh);
+  dialogueMode.addEventListener('change', refresh);
   fields.forEach(([, input]) => input.addEventListener('input', refresh));
   refresh();
   const copy = el('button', 'button', '一鍵複製');
@@ -331,7 +393,7 @@ async function studio() {
       feedback.textContent = document.execCommand('copy') ? '已複製指令。' : '已選取指令，可使用鍵盤複製。';
     }
   });
-  main.append(el('section', 'panel', el('h2', '', 'GPT 指令產生器'), el('label', '', '製作類型', mode),
+  main.append(el('section', 'panel', el('h2', '', 'GPT 指令產生器'), el('label', '', '製作類型', mode), dialogueSection,
     el('div', 'fields', ...fields.map(([, , label]) => label)), el('label', '', '指令預覽', preview),
     el('div', 'actions', copy, external('開啟 ChatGPT', 'https://chatgpt.com/', 'button ghost'), feedback)));
   main.append(el('section', 'panel', el('h2', '', toolkit.name),
@@ -339,24 +401,30 @@ async function studio() {
     el('p', '', toolkit.description), external('Google Drive 下載', drive(toolkit.downloadUrl), 'button')));
 }
 async function guide() {
-  const { sections } = await data('guide');
+  const [{sections}, experience] = await Promise.all([data('guide'), experienceData()]);
+  const faq = experience?.faq;
+  const visible = rows => rows.filter(item => item.published !== false).sort((a,b) => (a.order ?? 0) - (b.order ?? 0));
   main.append(title('MOFULINK GUIDE', '使用指南'),
-    ...sections.map((section, index) => accordion(section.title, section.paragraphs.map(text => el('p', '', text)), index === 0)),
-    el('div', 'actions guide-community', community()));
-}
-async function changelog() {
-  const { releases } = await data('changelog');
-  const sorted = [...releases].filter(item => item.published).sort((a, b) => b.date.localeCompare(a.date) ||
-    b.version.localeCompare(a.version, undefined, {numeric: true}));
-  main.append(title('RELEASE NOTES', '版本更新'));
-  if (!sorted.length) main.append(el('p', 'panel muted', '目前沒有已發布的版本紀錄。'));
-  for (const [index, release] of sorted.entries()) {
-    const groups = [['新增功能', release.added], ['功能改善', release.improved], ['錯誤修正', release.fixed]];
-    const sections = groups.filter(([, list]) => list.length).map(([heading, list]) =>
-      el('section', '', el('h3', '', heading), el('ul', '', ...list.map(text => el('li', '', text)))));
-    main.append(accordion(el('span', 'release-head', el('strong', '', `${release.version} • ${release.title}`),
-      el('time', 'muted', release.date)), sections, index === 0));
-  }
+    ...visible(sections).map(section => {
+      const lessons = visible(section.topics ?? []).flatMap(topic => {
+        const list = (tag, heading, entries) => entries?.length ? el('section', '', el('h3', '', heading),
+          el(tag, '', ...entries.map(entry => el('li', '', entry)))) : null;
+        const details = [
+          ...(topic.paragraphs ?? []).map(text => el('p', '', text)),
+          list('ol', '操作步驟', topic.steps), list('ul', '注意事項', topic.notes),
+          gallery(root, '', topic.images, topic.title)
+        ];
+        if (topic.id === 'windows-safety' && faq?.enabled) {
+          const warning = renderSmartScreen(faq, topic.title);
+          warning.querySelector('.accordion-body').append(...details.filter(Boolean));
+          return [warning];
+        }
+        return [accordion(topic.title, details, false)];
+      });
+      if (!section.topics && /常見問題/.test(section.title) && faq?.enabled) lessons.push(renderSmartScreen(faq, 'Windows 安全性警告'));
+      return accordion(section.title, section.topics || section.id ? lessons :
+        [accordion('操作說明', (section.paragraphs ?? []).map(text => el('p', '', text)), false), ...lessons], false);
+    }), el('div', 'actions guide-community', community()));
 }
 function kiki() {
   main.append(el('section', 'kiki-hero', el('div', 'moon', el('div', 'moon-light')),
@@ -371,9 +439,10 @@ function appearanceSample() {
       el('p', '', '以純文字檢查繁體中文、English 和數字 1234567890 的閱讀效果。'),
       el('button', 'button', '探索世界 123')));
 }
-const render = { brand, link: linkHome, features: featurePage, characters: characterPage, character: characterDetail, studio, guide, changelog, kiki, appearance: appearanceSample };
+const render = { brand, link: linkHome, features: featurePage, characters: characterPage, character: characterDetail, studio, guide, showcase, kiki, appearance: appearanceSample };
 try {
   await render[page]();
+  if (location.hash === '#interface-experience') document.getElementById('interface-experience')?.scrollIntoView();
 } catch (error) {
   console.error(error);
   main.replaceChildren(el('p', 'panel', '暫時無法讀取頁面資料，請重新整理或稍後再試。'));
