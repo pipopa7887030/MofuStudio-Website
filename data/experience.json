@@ -60,7 +60,7 @@
       "id": "desktop-pet",
       "title": "桌寵本體",
       "description": "直接與桌面的角色互動，也可以調整她的位置與大小。",
-      "image": "",
+      "image": "media/0648aafb57e52db0335feebb9f1f30898767b5f6e70e8b3f088bdb9be6c238a0.png",
       "order": 0,
       "enabled": true
     },
@@ -68,7 +68,7 @@
       "id": "dialogue",
       "title": "專屬對話框",
       "description": "顯示角色台詞，搭配角色當下的表情與反應。",
-      "image": "",
+      "image": "media/e801a247d8763253274e99bd2a8ffb4dbbd8429344d6fae864e2af0302c5e057.png",
       "order": 1,
       "enabled": true
     },
@@ -76,7 +76,7 @@
       "id": "ai",
       "title": "AI 智慧輔助視窗",
       "description": "查看簡短建議，或展開詳細教學了解判斷理由。",
-      "image": "",
+      "image": "media/7d9479f400b4688658b322594afb6d7ba4fdb0be7ef2ff5e043e56dff9ae6a79.png",
       "order": 2,
       "enabled": true
     },
@@ -84,7 +84,7 @@
       "id": "manager",
       "title": "主程式管理視窗",
       "description": "管理 MofuLink 功能及切換目前使用的角色。",
-      "image": "",
+      "image": "media/1b6327893d68465823ea28215c8b79d6e12bde16f54328a5eaff6d4f0cebefd6.png",
       "order": 3,
       "enabled": true
     },
@@ -92,7 +92,7 @@
       "id": "appearance",
       "title": "個人化設定",
       "description": "調整角色及對話框的大小、文字顏色與顯示速度。",
-      "image": "",
+      "image": "media/f421f03e79a92d16aae7e294a60b58886ce1a1996b1f04d9ee832b5450b48dee.png",
       "order": 4,
       "enabled": true
     }
