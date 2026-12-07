@@ -1,5 +1,5 @@
 # Download Center manager handoff
-Public route: /download/ (standalone page within existing Pages deployment until a separate repository can be provisioned).
+Production route `/download/` is a standalone page in the original `pipopa7887030/MofuStudio-Website` Pages deployment. Manager publishes its download dataset to the same repository with a separate publish action.
 Manage data/download-center.json through existing Manager. Preserve site-config logo references. Products have id, name, subtitle, logoKey, system, published, status, latestReleaseId, releases. Each release: id, version, date, published, installer and portable objects {url, published, size}. Only HTTPS URLs. Keep drafts unpublished; build filters unpublished products/releases. Manager must validate unique IDs, latestReleaseId references and public assets, strip unpublished asset URLs before public build, and provide preview and atomic publishing. Do not modify existing official site layout.
 ## Manager integration
 

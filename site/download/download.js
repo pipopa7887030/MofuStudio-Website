@@ -1,6 +1,7 @@
 import {loadExperience,renderSmartScreen} from '../assets/experience.js';
 import {applyAppearance} from '../assets/appearance.js';
 const root=new URL('../',import.meta.url);
+const officialSite='https://pipopa7887030.github.io/MofuStudio-Website/';
 const get=async path=>{const r=await fetch(new URL(path,root),{cache:'no-store'});if(!r.ok)throw Error(path);return r.json()};
 const el=(tag,cls,...children)=>{const n=document.createElement(tag);n.className=cls;n.append(...children);return n};
 const safe=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};
@@ -22,7 +23,7 @@ try{
  const portable=download(latest?.portable,'免安裝版下載（ZIP）','dc-portable');if(portable)actions.append(portable);else if(p.status!=='development')actions.append(el('span','dc-portable','免安裝版（尚未提供）'));
  card.append(actions);
  const history=el('details','dc-history',el('summary','','歷史版本'));const list=el('ul','');for(const r of releases){const item=el('li','',r.version+' '+(r.date||''));for(const [asset,label] of [[r.installer,'安裝版'],[r.portable,'免安裝版']]){const a=download(asset,label,'');if(a)item.append(' · ',a)}if(r.notes?.length)item.append(el('ul','',...r.notes.map(note=>el('li','',note))));list.append(item)}history.append(releases.length?list:el('p','dc-meta','尚無公開版本'));
- const links=el('div','dc-links');if(p.id==='mofulink')links.append(anchor('使用指南',new URL('mofulink/guide/',root).href));if(['mofulink','mofukiki'].includes(p.id))links.append(anchor('產品介紹',new URL(p.id+'/',root).href));card.append(history,links);return card;
+ const links=el('div','dc-links');if(p.id==='mofulink')links.append(anchor('使用指南',new URL('mofulink/guide/',officialSite).href));if(['mofulink','mofukiki'].includes(p.id))links.append(anchor('產品介紹',new URL(p.id+'/',officialSite).href));card.append(history,links);return card;
  });document.querySelector('#products').replaceChildren(...cards);
 }catch(e){document.querySelector('#products').textContent='暫時無法載入下載資訊，請稍後重新整理。';console.error(e)}
 const faq=renderSmartScreen((await loadExperience(root,new URL(import.meta.url).search).catch(()=>null))?.faq);
