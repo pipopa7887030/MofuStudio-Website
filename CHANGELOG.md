@@ -1,5 +1,9 @@
 # 開發變更紀錄
 
+## GitHub Releases 下載整合
+
+- 角色與工具包支援 GitHub Releases 資產直連及既有備用網址。下載位置沿用原頁面。
+
 ## AI 展示主圖與後台整合驗收
 
 - 第 03 區使用 Windows 版 MofuLink 主程式的 AI 功能管理頁實拍。日麻 AI 教學分析圖留在「查看詳細展示」。

@@ -259,9 +259,13 @@ async function featurePage() {
   if (hash) requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView());
 }
 const characterPath = id => url(`mofulink/characters/${encodeURIComponent(id)}/`);
-const downloadRole = (role, style, label = '下載角色 ZIP') => external(label, drive(role.downloadUrl), style);
+function downloadHref(value) {
+  const href = safeHttps(value);
+  return href && new URL(href).hostname === 'drive.google.com' ? drive(href) : href;
+}
+const downloadRole = (role, style, label = '下載角色 ZIP') => external(label, downloadHref(role.downloadUrl), style);
 async function characterPage() {
-  const { characters } = await data('characters');
+  const { characters } = await data('characters', new URL(import.meta.url).search);
   const roles = characters.filter(role => role.published).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   const search = el('input', '');
   search.type = 'search';
@@ -293,7 +297,7 @@ async function characterPage() {
   render();
 }
 async function characterDetail() {
-  const { characters } = await data('characters');
+  const { characters } = await data('characters', new URL(import.meta.url).search);
   const id = decodeURIComponent(location.pathname.replace(/\/(?:index\.html)?$/, '').split('/').at(-1));
   const role = characters.find(item => item.published && item.id === id);
   const back = link('← 返回角色圖鑑', url('mofulink/characters/'), 'back');
@@ -337,7 +341,7 @@ function readableBytes(bytes) {
   return bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KiB` : `${(bytes / 1048576).toFixed(1)} MiB`;
 }
 async function studio() {
-  const { toolkit } = await data('downloads');
+  const { toolkit, toolkitHidden, toolkits = [] } = await data('downloads', new URL(import.meta.url).search);
   const steps = [
     '準備 Character Studio 工具包。首次使用請到本頁底部下載。',
     '製作角色 ZIP 時準備至少一張普通立繪。只寫台詞時，準備角色設定或現有台詞。',
@@ -396,9 +400,13 @@ async function studio() {
   main.append(el('section', 'panel', el('h2', '', 'GPT 指令產生器'), el('label', '', '製作類型', mode), dialogueSection,
     el('div', 'fields', ...fields.map(([, , label]) => label)), el('label', '', '指令預覽', preview),
     el('div', 'actions', copy, external('開啟 ChatGPT', 'https://chatgpt.com/', 'button ghost'), feedback)));
-  main.append(el('section', 'panel', el('h2', '', toolkit.name),
-    el('p', 'muted', [toolkit.version && `版本 ${toolkit.version}`, toolkit.date && `更新日期 ${toolkit.date}`].filter(Boolean).join(' • ')),
-    el('p', '', toolkit.description), external('Google Drive 下載', drive(toolkit.downloadUrl), 'button')));
+  for (const kit of [...(toolkitHidden ? [] : [toolkit]), ...toolkits.filter(item => item.published)]) {
+    const href = downloadHref(kit.downloadUrl);
+    const label = href && new URL(href).hostname === 'drive.google.com' ? 'Google Drive 下載' : '下載工具包';
+    main.append(el('section', 'panel', el('h2', '', kit.name),
+      el('p', 'muted', [kit.version && `版本 ${kit.version}`, kit.date && `更新日期 ${kit.date}`].filter(Boolean).join(' • ')),
+      el('p', '', kit.description), external(label, href, 'button')));
+  }
 }
 async function guide() {
   const [{sections}, experience] = await Promise.all([data('guide'), experienceData()]);

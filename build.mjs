@@ -12,6 +12,8 @@ const files = Object.fromEntries(await Promise.all(Object.entries(names).map(asy
 validateData(files);
 files.characters.characters = files.characters.characters.filter(role => role.published);
 files.changelog.releases = files.changelog.releases.filter(release => release.published);
+if (files.downloads.toolkitHidden) files.downloads.toolkit.downloadUrl = '';
+if (files.downloads.toolkits) files.downloads.toolkits = files.downloads.toolkits.filter(item => item.published);
 files.ai.features = files.ai.features.filter(feature => feature.published && !feature.draft);
 files.center = publicDownloadCenter(files.center);
 files.experience = publicExperience(files.experience);
@@ -32,13 +34,13 @@ try {
     const file = join(out, path);
     await writeFile(file, (await readFile(file, 'utf8')).replace('experience.js', 'experience.js?v=' + experienceVersion));
   }
-  const aiVersion = createHash('sha256').update(script).update(experienceVersion).update(JSON.stringify([files.ai, files.experience, files.guide])).digest('hex').slice(0, 16);
-  for (const route of ['mofulink/index.html', 'mofulink/features/index.html', 'mofulink/showcase/index.html', 'mofulink/guide/index.html']) {
+  const siteVersion = createHash('sha256').update(script).update(experienceVersion).update(JSON.stringify([files.ai, files.experience, files.guide, files.characters, files.downloads])).digest('hex').slice(0, 16);
+  for (const route of ['mofulink/index.html', 'mofulink/features/index.html', 'mofulink/showcase/index.html', 'mofulink/guide/index.html', 'mofulink/characters/index.html', 'mofulink/studio/index.html']) {
     const page = join(out, route);
     const html = await readFile(page, 'utf8');
     await writeFile(page, html
       .replace(/(assets\/style\.css)(?:\?[^"]*)?"/, `$1?v=${styleVersion}"`)
-      .replace(/(assets\/site\.js)(?:\?[^"]*)?"/, `$1?v=${aiVersion}"`));
+      .replace(/(assets\/site\.js)(?:\?[^"]*)?"/, `$1?v=${siteVersion}"`));
   }
   const downloadPage = join(out, 'download', 'index.html');
   const downloadScript = await readFile(join(out, 'download', 'download.js'));
@@ -61,7 +63,8 @@ try {
     await writeFile(join(out, 'data', name + '.json'), JSON.stringify(files[key], null, 2) + '\n');
   }
   for (const ref of refs) await writeFile(join(out, ref), await readMedia(project, ref));
-  const template = await readFile(join(project, 'templates', 'character.html'));
+  const template = (await readFile(join(project, 'templates', 'character.html'), 'utf8'))
+    .replace('assets/site.js"', `assets/site.js?v=${siteVersion}"`);
   for (const role of files.characters.characters) {
     const directory = join(out, 'mofulink', 'characters', role.id);
     await mkdir(directory, { recursive: true });

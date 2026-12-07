@@ -74,3 +74,7 @@
 AI 功能的 `overviewHighlights` 獨立提供給功能介紹彈窗，每項最多 300 字。程式展示彈窗使用原有的 `summary`、`description`、`highlights` 與圖集。舊資料可省略 `overviewHighlights`，並在 Manager 的「功能介紹彈窗」區塊補上簡短條列。
 
 `guide.json` 的 `sections` 保留舊的 `title`、`paragraphs`。可用 `id`、`order`、`published` 及 `topics` 管理雙層指南。教學項目支援 `paragraphs`、`steps`、`notes` 及 `images`。隱藏分類及教學不會進入公開建置。Windows 安全性警告使用獨立 FAQ 的已驗證處理文字，並在指南教學中保留可編輯補充內容。`changelog.json` 改由獨立下載中心讀取，舊紀錄沒有 `order` 時仍依日期及版本顯示。
+
+## GitHub Releases 下載
+
+主程式、角色及工具包各自允許指定公開儲存庫的 `/releases/download/` 連結，並保留原來的 Google Drive 個別檔案連結與可驗證的外部 HTTPS 網址。`downloads.json` 可用 `toolkitHidden` 隱藏原 Character Studio，以及用 `toolkits` 公開其他工具包。網站建置會排除隱藏工具包的下載連結。

@@ -45,6 +45,16 @@ function drive(value, path, required = false) {
   const isDirect = ['/open', '/uc'].includes(parsed?.pathname) && /^[\w-]+$/.test(parsed.searchParams.get('id') ?? '');
   if (parsed?.hostname !== 'drive.google.com' || (!isFile && !isDirect)) fail(path, '需要 Google Drive 個別檔案分享連結');
 }
+// public-release-downloads
+function downloadURL(value, path, repository) {
+  const url = https(value, path);
+  if (!url) return;
+  if (url.hostname === 'drive.google.com') return drive(value, path, true);
+  if (url.hostname === 'github.com' && (url.search || url.hash ||
+      !new RegExp('^/pipopa7887030/' + repository + '/releases/download/[^/]+/[^/]+$').test(url.pathname))) {
+    fail(path, '需要指定儲存庫的 GitHub Releases 直接下載連結');
+  }
+}
 function media(value, path, refs) {
   if (value === '') return;
   if (typeof value !== 'string' || !mediaPattern.test(value)) fail(path, '圖片路徑無效');
@@ -86,7 +96,7 @@ export function validateData({ config, characters, changelog, downloads, guide, 
     if (!Number.isSafeInteger(role.fileSize) || role.fileSize < 0) fail(name, '檔案大小無效');
     if (!Number.isSafeInteger(role.order) || role.order < 0) fail(name, '排序無效');
     publication(role.published, name + '.published');
-    drive(role.downloadUrl, name + '.downloadUrl');
+    downloadURL(role.downloadUrl, name + '.downloadUrl', 'MofuLink-Characters');
     media(role.cover, name + '.cover', refs);
     media(role.showcase ?? '', name + '.showcase', refs);
   }
@@ -105,14 +115,24 @@ export function validateData({ config, characters, changelog, downloads, guide, 
     publication(release.published, name);
     for (const group of ['added','improved','fixed']) for (const item of array(release[group], name + '.' + group)) string(item, name, 1000, true);
   }
-  root(downloads, 'downloads', ['toolkit']);
-  object(downloads.toolkit, 'toolkit', ['name','version','date','description','downloadUrl']);
-  const kit = downloads.toolkit;
-  string(kit.name, 'toolkit.name', 120, true);
-  version(kit.version, 'toolkit.version', !!kit.downloadUrl);
-  date(kit.date, 'toolkit.date', !!kit.downloadUrl);
-  string(kit.description, 'toolkit.description', 2000);
-  drive(kit.downloadUrl, 'toolkit.downloadUrl');
+  root(downloads, 'downloads', ['toolkit','toolkitHidden','toolkits']);
+  if (downloads.toolkitHidden !== undefined) publication(downloads.toolkitHidden, 'toolkitHidden');
+  const checkToolkit = (kit, extra = []) => {
+    object(kit, 'toolkit', ['name','version','date','description','downloadUrl',...extra]);
+    string(kit.name, 'toolkit.name', 120, kit.published !== false);
+    version(kit.version, 'toolkit.version', !!kit.downloadUrl);
+    date(kit.date, 'toolkit.date', !!kit.downloadUrl);
+    string(kit.description, 'toolkit.description', 2000);
+    downloadURL(kit.downloadUrl, 'toolkit.downloadUrl', 'MofuLink-Toolkit');
+  };
+  checkToolkit(downloads.toolkit);
+  const toolkitIDs = new Set(['character-studio']);
+  for (const kit of array(downloads.toolkits ?? [], 'toolkits')) {
+    checkToolkit(kit, ['id','published']);
+    publication(kit.published, 'toolkit.published');
+    if (typeof kit.id !== 'string' || !idPattern.test(kit.id) || toolkitIDs.has(kit.id)) fail('toolkit.id','工具包 ID 無效或重複');
+    toolkitIDs.add(kit.id);
+  }
   validateGuide(guide, refs);
   if (ai !== undefined) validateAI(ai, refs);
   if (center !== undefined) validateDownloadCenter(center, config, refs);
@@ -256,8 +276,7 @@ function validateDownloadCenter(center, config, refs) {
         const publicAsset = publicRelease && asset.published;
         if (publicAsset || asset.url !== '') {
           if (typeof asset.url !== 'string' || !asset.url.startsWith('https://') || /[\\\s]/.test(asset.url)) fail(release, '下載網址須為 HTTPS');
-          const parsed = https(asset.url, release);
-          if (parsed.hostname === 'drive.google.com') drive(asset.url, release, true);
+          downloadURL(asset.url, release, 'MofuLink-Download');
         }
         string(asset.size, release + '.size', 80, publicAsset && !legacy);
         if (publicAsset) assetCount++;

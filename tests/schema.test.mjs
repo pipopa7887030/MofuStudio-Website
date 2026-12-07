@@ -22,6 +22,18 @@ test('published role, default site and toolkit specifications', () => {
   data.characters.characters = [role];
   assert.doesNotThrow(() => validateData(data));
 });
+test('release links point to assets in the corresponding public repository', () => {
+  const data = fixture();
+  const endpoint = 'https://github.com/pipopa7887030/';
+  data.characters.characters = [{...role, downloadUrl:endpoint + 'MofuLink-Characters/releases/download/test-v1/role.zip'}];
+  data.downloads.toolkit = {...data.downloads.toolkit, downloadUrl:endpoint + 'MofuLink-Toolkit/releases/download/1.1/tools.zip'};
+  data.downloads.toolkits = [{...data.downloads.toolkit, id:'extra-kit', published:true}];
+  assert.doesNotThrow(() => validateData(data));
+  data.characters.characters[0].downloadUrl = endpoint + 'MofuLink-Characters/releases/tag/test-v1';
+  assert.throws(() => validateData(data), /直接下載/);
+  data.characters.characters[0].downloadUrl = endpoint + 'MofuLink-Toolkit/releases/download/test-v1/role.zip';
+  assert.throws(() => validateData(data), /指定儲存庫/);
+});
 test('public AI records validate their text and icon; private drafts do not expose icon refs', () => {
   const data = fixture();
   const seed = JSON.parse(readFileSync(new URL('../data/ai-features.json', import.meta.url), 'utf8'));

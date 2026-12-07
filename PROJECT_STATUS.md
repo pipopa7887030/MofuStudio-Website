@@ -1,5 +1,9 @@
 # MofuStudio Website 專案狀態
 
+## GitHub Releases 下載整合
+
+- 角色與工具包支援 GitHub Releases 資產直連及既有備用網址。下載位置沿用原頁面。
+
 ## AI 展示主圖
 
 - 第 03 區使用 `0af71ed` 候選版原生擷取的 `03-ai.png`，並依 SHA-256 命名。教練分析圖從詳細彈窗展開及放大。[Windows 擷取紀錄](https://github.com/pipopa7887030/Shion-Mahjong-Coach-V1.13/actions/runs/47804559922)
