@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { resolve, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publicDownloadCenter, publicExperience, publicGuide, readMedia, validateData } from './schema.mjs';
-import { withShareMetadata, verifyShareCover } from './share-preview.mjs';
+import { withShareMetadata, verifyShareCover, withFavicon } from './share-preview.mjs';
 import { activeFontAssets } from './site/assets/appearance.js';
 
 const project = fileURLToPath(new URL('./', import.meta.url));
@@ -65,6 +65,7 @@ try {
   }
   for (const ref of refs) await writeFile(join(out, ref), await readMedia(project, ref));
   const template = (await readFile(join(project, 'templates', 'character.html'), 'utf8'))
+    .replace('assets/style.css"', `assets/style.css?v=${styleVersion}"`)
     .replace('assets/site.js"', `assets/site.js?v=${siteVersion}"`);
   for (const role of files.characters.characters) {
     const directory = join(out, 'mofulink', 'characters', role.id);
@@ -79,7 +80,10 @@ try {
     const file = join(entry.parentPath, entry.name);
     const route = relative(out, entry.parentPath).split(sep).filter(Boolean).join('/');
     const share = route === 'download' ? files.center.sharePreview : files.config.sharePreview;
-    await writeFile(file, withShareMetadata(await readFile(file, 'utf8'), route ? route + '/' : '', share));
+    const icon = share?.favicon || (route === 'download' ? files.config.linkLogo : files.config.studioLogo);
+    const routePath = route ? route + '/' : '';
+    const html = withShareMetadata(await readFile(file, 'utf8'), routePath, share);
+    await writeFile(file, withFavicon(html, routePath, icon));
   }
   await writeFile(join(out, '.nojekyll'), '');
   console.log(`Built ${files.characters.characters.length} character pages in dist/`);

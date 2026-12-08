@@ -72,20 +72,23 @@ function root(value, name, key) {
   if (value.schemaVersion !== 1) fail(name, '不支援的資料版本');
 }
 
+// public-brand-icons
 // public-share-preview
 function validateSharePreview(value, path, refs) {
   if (value === undefined) return;
-  object(value, path, ['title','description','brand','color','cover','width','height']);
+  object(value, path, ['title','description','brand','color','cover','width','height','favicon']);
   string(value.title, path + '.title', 160, true);
   string(value.description, path + '.description', 500, true);
   string(value.brand, path + '.brand', 120, true);
   if (typeof value.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(value.color)) fail(path, '需要六位 HEX 色碼');
   media(value.cover, path + '.cover', refs);
+  media(value.favicon ?? '', path + '.favicon', refs);
   if (value.cover ? !/\.(png|jpg)$/.test(value.cover) ||
       ![value.width,value.height].every(size => Number.isInteger(size) && size > 0 && size <= 8192)
       : value.width !== 0 || value.height !== 0) fail(path, '分享封面格式或尺寸無效');
 }
 
+// public-role-gallery
 export function validateData({ config, characters, changelog, downloads, guide, ai, center, experience }) {
   const refs = new Set();
   const logoFields = ['studioLogo','linkLogo','kikiLogo','linkHero'];
@@ -102,7 +105,7 @@ export function validateData({ config, characters, changelog, downloads, guide, 
   const ids = new Set();
   for (const [index, role] of array(characters.characters, 'characters').entries()) {
     const name = `characters[${index}]`;
-    object(role, name, ['id','name','englishName','species','rolePosition','personality','description','color','version','fileSize','downloadUrl','cover','showcase','order','published']);
+    object(role, name, ['id','name','englishName','species','rolePosition','personality','description','color','version','fileSize','downloadUrl','cover','showcase','images','order','published']);
     if (typeof role.id !== 'string' || !idPattern.test(role.id) || ids.has(role.id)) fail(name, '角色 ID 無效或重複');
     ids.add(role.id);
     string(role.name, name + '.name', 120, true);
@@ -120,6 +123,7 @@ export function validateData({ config, characters, changelog, downloads, guide, 
     downloadURL(role.downloadUrl, name + '.downloadUrl', 'MofuLink-Characters');
     media(role.cover, name + '.cover', refs);
     media(role.showcase ?? '', name + '.showcase', refs);
+    pictures(role.images, name + '.images', refs);
   }
   root(changelog, 'changelog', ['releases']);
   const versions = new Set();

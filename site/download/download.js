@@ -6,11 +6,16 @@ const get=async path=>{const r=await fetch(new URL(path,root),{cache:'no-store'}
 const el=(tag,cls,...children)=>{const n=document.createElement(tag);n.className=cls;n.append(...children);return n};
 const safe=value=>{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};
 const anchor=(label,href,cls='')=>{const a=el('a',cls,label);a.href=href;return a};
-const logo=(path,alt)=>{const n=el('img','dc-logo');n.alt=alt;if(/^media\/[a-f0-9]{64}\.(png|jpg|webp|gif)$/.test(path||''))n.src=new URL(path,root);return n};
+const mediaURL=path=>/^media\/[a-f0-9]{64}\.(png|jpg|webp|gif)$/.test(path||'') ? new URL(path,root).href : '';
+const logo=(path,alt)=>{const n=el('img','dc-logo');n.alt=alt;const src=mediaURL(path);if(src)n.src=src;return n};
 const disabled=label=>{const n=el('span','button',label);n.setAttribute('aria-disabled','true');return n};
 const download=(asset,label,cls)=>asset?.published&&safe(asset.url)?anchor(label+(asset.size?' · '+asset.size:''),safe(asset.url),cls):null;
 try{
  const [config,data]=await Promise.all([get('data/site-config.json'),get('data/download-center.json'+new URL(import.meta.url).search)]);
+ const icon=mediaURL(data.sharePreview?.favicon || config.linkLogo);
+ if(icon&&!document.querySelector('link[rel="icon"]')){
+   const favicon=el('link','');favicon.rel='icon';favicon.href=icon;document.head.append(favicon);
+ }
  try{await applyAppearance(config.appearance)}catch{}
  const brand=document.querySelector('#studio-logo');brand.src=logo(config.studioLogo,'MofuStudio').src;
  const cards=data.products.filter(p=>p.published).map(p=>{

@@ -130,10 +130,11 @@ if (canonical) {
   target.href = new URL(relativePath, canonical.replace(/\/$/, '') + '/').href;
   document.head.append(target);
 }
-if (isMedia(config.studioLogo)) {
+const iconRef = config.sharePreview?.favicon || config.studioLogo;
+if (!document.querySelector('link[rel="icon"]') && isMedia(iconRef)) {
   const favicon = document.createElement('link');
   favicon.rel = 'icon';
-  favicon.href = url(config.studioLogo);
+  favicon.href = url(iconRef);
   document.head.append(favicon);
 }
 const community = (label = 'Discord 官方社群', style = 'button ghost') => {
@@ -306,9 +307,13 @@ async function characterDetail() {
     return;
   }
   document.title = `${role.name}｜MofuLink`;
+  const roleImages = (role.images ?? []).filter(item => isMedia(item.image) && item.image !== role.cover);
   const art = picture(role.cover, role.cover ? `${role.name}角色封面` : '角色封面待提供', 'profile-cover', [300, 400]);
   let artArea = el('div', 'profile-art', art);
-  if (art instanceof HTMLImageElement) {
+  if (roleImages.length) {
+    artArea = gallery(root, role.cover, roleImages, role.name + '角色介紹');
+    artArea.classList.add('role-gallery');
+  } else if (art instanceof HTMLImageElement) {
     const zoom = el('button', 'zoom', art);
     zoom.type = 'button';
     zoom.setAttribute('aria-label', `放大${role.name}角色封面`);

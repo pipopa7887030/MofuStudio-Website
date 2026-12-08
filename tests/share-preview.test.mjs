@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyShareCover, withShareMetadata } from '../share-preview.mjs';
+import { verifyShareCover, withShareMetadata, withFavicon } from '../share-preview.mjs';
 
 test('share metadata is static, escaped, and canonical with a publicly routed image', () => {
   const cover = 'media/' + 'a'.repeat(64) + '.png';
@@ -24,4 +24,11 @@ test('cover verification rejects wrong recorded dimensions or a mismatched forma
   assert.doesNotThrow(() => verifyShareCover(share, pngHeader));
   assert.throws(() => verifyShareCover({...share, width:1199}, pngHeader), /尺寸/);
   assert.throws(() => verifyShareCover({...share, cover:'cover.jpg'}, pngHeader), /可辨識/);
+});
+
+test('favicon paths stay relative to the Pages project at each route depth', () => {
+  const ref = 'media/' + 'a'.repeat(64) + '.png';
+  assert.ok(withFavicon('<head></head>', '', ref).includes(`href="${ref}"`));
+  assert.ok(withFavicon('<head></head>', 'download/', ref).includes(`href="../${ref}"`));
+  assert.ok(withFavicon('<head></head>', 'mofulink/characters/test/', ref).includes(`href="../../../${ref}"`));
 });

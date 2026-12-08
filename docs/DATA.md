@@ -12,7 +12,7 @@
 
 ## 社群分享預覽設定
 
-`site-config.json` 與 `download-center.json` 分別接受可省略的 `sharePreview`。欄位為 `title`、`description`、`brand`、`color`（六位 HEX）、`cover`（PNG 或 JPEG 的雜湊素材路徑）、`width` 和 `height`（實際像素）。尚未提供封面時，`cover` 為空字串、寬高為 0，HTML 省略圖片相關 Meta。建置會驗證圖檔的雜湊和尺寸，並以正式 Pages 網址組合公開 HTTPS 圖片網址。分享設定放在對應的資料檔，兩站發布可以分開處理。
+`site-config.json` 與 `download-center.json` 分別接受可省略的 `sharePreview`。欄位為 `title`、`description`、`brand`、`color`（六位 HEX）、`cover`（PNG 或 JPEG 的雜湊素材路徑）、`width` 和 `height`（實際像素），以及可省略的 `favicon`（圖片素材路徑）。分頁圖示預設採用官網的 MofuStudio LOGO 或下載中心的 MofuLink LOGO。尚未提供封面時，`cover` 為空字串、寬高為 0，HTML 省略圖片相關 Meta。建置會驗證圖檔的雜湊和尺寸，並以正式 Pages 網址組合公開 HTTPS 圖片網址。分享設定放在對應的資料檔，兩站發布可以分開處理。
 
 ## 網站外觀
 
@@ -82,3 +82,5 @@ AI 功能的 `overviewHighlights` 獨立提供給功能介紹彈窗，每項最�
 ## GitHub Releases 下載
 
 主程式、角色及工具包各自允許指定公開儲存庫的 `/releases/download/` 連結，並保留原來的 Google Drive 個別檔案連結與可驗證的外部 HTTPS 網址。`downloads.json` 可用 `toolkitHidden` 隱藏原 Character Studio，以及用 `toolkits` 公開其他工具包。網站建置會排除隱藏工具包的下載連結。
+
+角色詳細頁可從 `characters.json` 的個別角色 `images` 加入展示圖片及說明。封面放在圖集第一張。舊版 `showcase` 欄位僅保留資料相容性，網站不會顯示該欄位。

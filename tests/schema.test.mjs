@@ -219,3 +219,16 @@ test('share settings remain independent and cover references must be local publi
   data.config.sharePreview = {...shared, width:0};
   assert.throws(() => validateData(data), /尺寸/);
 });
+
+test('custom site icons and optional character galleries include their managed images', () => {
+  const data = fixture();
+  const favicon = 'media/' + 'f'.repeat(64) + '.png';
+  data.config.sharePreview = {title:'官網', description:'分享', brand:'MofuStudio', color:'#123456', cover:'', width:0, height:0, favicon};
+  const image = 'media/' + 'a'.repeat(64) + '.jpg';
+  data.characters.characters = [{...role, images:[{image, caption:'追加展示'}]}];
+  const refs = validateData(data);
+  assert.ok(refs.has(favicon));
+  assert.ok(refs.has(image));
+  data.config.sharePreview.favicon = 'https://example.invalid/private.png';
+  assert.throws(() => validateData(data), /圖片路徑/);
+});

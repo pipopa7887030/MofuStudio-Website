@@ -65,3 +65,10 @@ export function withShareMetadata(html, route, override) {
   ];
   return html.replace(metaPattern, '').replace(/<\/head>/i, () => '\n' + lines.join('\n') + '\n</head>');
 }
+
+export function withFavicon(html, route, icon) {
+  if (!icon) return html;
+  const prefix = '../'.repeat(route.split('/').filter(Boolean).length);
+  const tag = `  <link rel="icon" href="${safe(prefix + icon)}">`;
+  return html.replace(/<\/head>/i, () => tag + '\n</head>');
+}
