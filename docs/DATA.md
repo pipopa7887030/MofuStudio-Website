@@ -84,3 +84,5 @@ AI 功能的 `overviewHighlights` 獨立提供給功能介紹彈窗，每項最�
 主程式、角色及工具包各自允許指定公開儲存庫的 `/releases/download/` 連結，並保留原來的 Google Drive 個別檔案連結與可驗證的外部 HTTPS 網址。`downloads.json` 可用 `toolkitHidden` 隱藏原 Character Studio，以及用 `toolkits` 公開其他工具包。網站建置會排除隱藏工具包的下載連結。
 
 角色詳細頁可從 `characters.json` 的個別角色 `images` 加入展示圖片及說明。封面放在圖集第一張。舊版 `showcase` 欄位僅保留資料相容性，網站不會顯示該欄位。
+
+`experience.json` 可選擇提供 `kikiWindows`，使用與 `windows` 相同的展示格式，僅在 MofuKiki 頁面顯示已啟用項目。此設定與 MofuLink 介面展示相互獨立。

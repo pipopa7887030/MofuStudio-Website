@@ -341,9 +341,10 @@ export async function readMedia(project, ref) {
 }
 
 // public-experience
+// public-kiki-showcase
 function validateExperience(value, refs) {
   const name = 'experience';
-  root(value, name, ['enabled','title','introduction','pet','windows','faq']);
+  root(value, name, ['enabled','title','introduction','pet','windows','faq','kikiWindows']);
   publication(value.enabled, name);
   string(value.title, name + '.title', 120, value.enabled);
   string(value.introduction, name + '.introduction', 500, value.enabled);
@@ -372,13 +373,15 @@ function validateExperience(value, refs) {
     if (row.enabled && (!row.image || !row.lines?.length || !pet.normal)) fail(path, '啟用反應需要桌寵、表情及台詞');
     for (const line of array(row.lines, path + '.lines')) string(line, path + '.lines', 120, true);
   });
-  checkRows(value.windows, name + '.windows', ['title','description','images','highlights','caption'], (row, path) => {
-    string(row.title, path + '.title', 120, row.enabled);
-    string(row.description, path + '.description', 400, row.enabled);
-    pictures(row.images, path + '.images', refs);
-    string(row.caption ?? '', path + '.caption', 400);
-    highlights(row.highlights, path + '.highlights');
-  });
+  for (const field of ['windows','kikiWindows']) {
+    checkRows(value[field] ?? (field === 'kikiWindows' ? [] : undefined), name + '.' + field, ['title','description','images','highlights','caption'], (row, path) => {
+      string(row.title, path + '.title', 120, row.enabled);
+      string(row.description, path + '.description', 400, row.enabled);
+      pictures(row.images, path + '.images', refs);
+      string(row.caption ?? '', path + '.caption', 400);
+      highlights(row.highlights, path + '.highlights');
+    });
+  }
 
   const faq = value.faq;
   object(faq, name + '.faq', ['enabled','question','intro','steps','precaution','alert']);
@@ -396,5 +399,6 @@ export function publicExperience(data) {
   return {...data,
     title: enabled ? data.title : '', introduction: enabled ? data.introduction : '',
     pet: {...pet, reactions: select(pet.reactions)}, windows: enabled ? select(data.windows) : [],
+    ...(data.kikiWindows && {kikiWindows: select(data.kikiWindows)}),
     faq: data.faq.enabled ? data.faq : {enabled:false,question:'',intro:'',steps:[],precaution:'',alert:''}};
 }

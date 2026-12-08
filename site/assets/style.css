@@ -257,3 +257,5 @@ html.ai-dialog-open { overflow: hidden; }
   .showcase-row:nth-child(even) .showcase-copy,
   .showcase-row:nth-child(even) > :nth-child(2) { grid-column:auto; grid-row:auto; }
 }
+
+body[data-page=kiki] .kiki-showcase { color: var(--ink); }

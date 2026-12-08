@@ -232,3 +232,19 @@ test('custom site icons and optional character galleries include their managed i
   data.config.sharePreview.favicon = 'https://example.invalid/private.png';
   assert.throws(() => validateData(data), /圖片路徑/);
 });
+
+test('optional MofuKiki showcase does not depend on MofuLink visibility', () => {
+  const data = fixture();
+  const value = JSON.parse(readFileSync(new URL('../data/experience.json', import.meta.url),'utf8'));
+  const image = 'media/' + 'b'.repeat(64) + '.png';
+  value.enabled = false;
+  value.kikiWindows = [
+    {id:'draft',title:'',description:'',image:'',order:0,enabled:false},
+    {id:'kiki',title:'展示',description:'照片說明',image,order:1,enabled:true}
+  ];
+  data.experience = value;
+  assert.ok(validateData(data).has(image));
+  const projected = publicExperience(value);
+  assert.deepEqual(projected.windows, []);
+  assert.deepEqual(projected.kikiWindows.map(item=>item.id), ['kiki']);
+});

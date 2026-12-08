@@ -439,12 +439,18 @@ async function guide() {
         [accordion('操作說明', (section.paragraphs ?? []).map(text => el('p', '', text)), false), ...lessons], false);
     }), el('div', 'actions guide-community', community()));
 }
-function kiki() {
+async function kiki() {
   main.append(el('section', 'kiki-hero', el('div', 'moon', el('div', 'moon-light')),
     picture(config.kikiLogo, 'MofuKiki LOGO', 'kiki-logo', [1254, 1254]), el('p', 'eyebrow', 'LIVE2D COMPANION'),
     el('h1', '', 'MofuKiki'), el('p', 'lead', '讓陪伴，擁有更多生命力。'),
     el('p', 'intro', 'MofuKiki 是獨立的 Live2D 桌面陪伴計畫，正在打造與你一起生活的桌面夥伴。'),
     el('p', 'development', '開發中・敬請期待'), community()));
+  const { kikiWindows = [] } = await experienceData() ?? {};
+  for (const item of kikiWindows.filter(item => item.enabled)) {
+    main.append(el('section','panel kiki-showcase',el('h2','',item.title),el('p','',item.description),
+      item.highlights?.length ? el('ul','',...item.highlights.map(point=>el('li','',point))) : null,
+      gallery(root,item.image,item.images,item.title,item.caption)));
+  }
 }
 function appearanceSample() {
   main.append(title('MOFUSTUDIO 0123456789', '字體預覽', '讓每一天，都有可愛的陪伴。 MofuStudio 2026'),

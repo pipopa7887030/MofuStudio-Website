@@ -36,7 +36,7 @@ try {
     await writeFile(file, (await readFile(file, 'utf8')).replace('experience.js', 'experience.js?v=' + experienceVersion));
   }
   const siteVersion = createHash('sha256').update(script).update(experienceVersion).update(JSON.stringify([files.ai, files.experience, files.guide, files.characters, files.downloads])).digest('hex').slice(0, 16);
-  for (const route of ['mofulink/index.html', 'mofulink/features/index.html', 'mofulink/showcase/index.html', 'mofulink/guide/index.html', 'mofulink/characters/index.html', 'mofulink/studio/index.html']) {
+  for (const route of ['mofulink/index.html', 'mofulink/features/index.html', 'mofulink/showcase/index.html', 'mofulink/guide/index.html', 'mofulink/characters/index.html', 'mofulink/studio/index.html', 'mofukiki/index.html']) {
     const page = join(out, route);
     const html = await readFile(page, 'utf8');
     await writeFile(page, html
