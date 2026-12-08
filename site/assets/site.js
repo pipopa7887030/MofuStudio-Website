@@ -266,8 +266,23 @@ function downloadHref(value) {
 }
 const downloadRole = (role, style, label = '下載角色 ZIP') => external(label, downloadHref(role.downloadUrl), style);
 async function characterPage() {
-  const { characters } = await data('characters', new URL(import.meta.url).search);
-  const roles = characters.filter(role => role.published).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  const { characters, series } = await data('characters', new URL(import.meta.url).search);
+  const byOrder = (a, b) => a.order - b.order || a.id.localeCompare(b.id);
+  const publicSeries = (series ?? []).filter(item => item.published).sort(byOrder);
+  const seriesIDs = new Set(publicSeries.map(item => item.id));
+  const roles = characters.filter(role => role.published && (!role.seriesId || seriesIDs.has(role.seriesId))).sort(byOrder);
+  const picker = el('select', '');
+  for (const item of publicSeries) {
+    const option = el('option', '', item.englishName ? `${item.name}（${item.englishName}）` : item.name);
+    option.value = item.id;
+    picker.append(option);
+  }
+  if (series !== undefined && roles.some(role => !role.seriesId)) {
+    const option = el('option', '', '未分類');
+    option.value = '';
+    picker.append(option);
+  }
+  const seriesLabel = picker.options.length ? el('label', 'search-label', el('span', '', '角色系列'), picker) : null;
   const search = el('input', '');
   search.type = 'search';
   search.placeholder = '搜尋角色名稱或種族';
@@ -277,9 +292,11 @@ async function characterPage() {
   status.setAttribute('aria-live', 'polite');
   function render() {
     const needle = search.value.trim().normalize('NFKC').toLocaleLowerCase('zh-Hant');
-    const matches = roles.filter(role => [role.name, role.englishName ?? '', role.species].some(value =>
+    const selected = seriesLabel ? roles.filter(role => (role.seriesId ?? '') === picker.value) : roles;
+    const matches = selected.filter(role => [role.name, role.englishName ?? '', role.species].some(value =>
       value.normalize('NFKC').toLocaleLowerCase('zh-Hant').includes(needle)));
-    status.textContent = roles.length ? (matches.length ? `${matches.length} 位角色` : '找不到符合的角色。') : '官方角色準備中。';
+    status.textContent = matches.length ? `${matches.length} 位角色` :
+      selected.length ? '找不到符合的角色。' : seriesLabel ? '此系列目前沒有角色。' : '官方角色準備中。';
     results.replaceChildren(...matches.map(role => {
       const name = el('h2', '', role.name);
       name.title = role.name;
@@ -294,7 +311,8 @@ async function characterPage() {
     }));
   }
   search.addEventListener('input', render);
-  main.append(title('CHARACTER COLLECTION', '角色圖鑑'), label, status, results);
+  picker.addEventListener('change', render);
+  main.append(title('CHARACTER COLLECTION', '角色圖鑑'), el('div', 'character-filters', seriesLabel, label), status, results);
   render();
 }
 async function characterDetail() {

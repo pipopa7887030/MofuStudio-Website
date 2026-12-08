@@ -5,7 +5,7 @@
 | 資料檔 | 欄位 |
 | --- | --- |
 | `site-config.json` | `siteUrl` 為公開 HTTPS 網址，可含專案子路徑。 `discordUrl` 為官方 Discord 邀請。圖片欄位為 `studioLogo`、`linkLogo`、`kikiLogo`、`linkHero`。 |
-| `characters.json` | `characters` 為角色物件陣列。 |
+| `characters.json` | `characters` 為角色物件陣列，`series` 為選填的系列陣列。 |
 | `changelog.json` | `releases` 為發布紀錄陣列。 |
 | `downloads.json` | `toolkit` 包含 `name`、`version`、`date`、`description`、`downloadUrl`。 |
 | `guide.json` | `sections` 為有序陣列，各項有 `title` 和 `paragraphs` 字串陣列。 |
@@ -54,6 +54,8 @@
 | `cover` | 角色封面檔案。空字串呈現預留區域。 |
 | `showcase` | 第一階段展示圖欄位。舊資料及圖片保留，新版角色頁使用封面。 |
 | `order`、`published` | 非負排序值，升冪排序。同值依 ID 排列。 `published` 為布林值。 |
+
+系列記錄包含唯一且穩定的 `id`、中文 `name`、英文 `englishName`、非負整數 `order` 與布林 `published`。角色的選填 `seriesId` 必須對應同檔的系列 ID；未指定時保留為未分類。舊資料可省略 `series`。隱藏系列與其角色不進入公開成品；已公開的未分類角色仍可查看。
 
 ## 版本與下載
 

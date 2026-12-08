@@ -15,7 +15,8 @@
       "cover": "media/a3989e4dd1bd43f42f0a11d942cff69b953d6d5586e62341e89480dd7b6bff13.jpg",
       "showcase": "",
       "order": 0,
-      "published": true
+      "published": true,
+      "seriesId": "mofulink-mini"
     },
     {
       "id": "role-38c765b7-8332-46d2-9ef5-a47509be1e3b",
@@ -31,7 +32,8 @@
       "cover": "media/be8cabaa55ec785dc773ed4e53745b3230c0c42a7f98504e895b5170678b2db4.jpg",
       "showcase": "",
       "order": 1,
-      "published": true
+      "published": true,
+      "seriesId": "mofulink-mini"
     },
     {
       "id": "role-84cd0f32-a4cc-4fbd-8f03-576d3fddfca0",
@@ -47,7 +49,8 @@
       "cover": "media/f6e4a84e0d506913cac06e81a90d4b1bcc20cd8cc44048f4e0adddcc22634eea.jpg",
       "showcase": "",
       "order": 2,
-      "published": true
+      "published": true,
+      "seriesId": "mofulink-mini"
     },
     {
       "id": "role-8ef9eba7-8b52-44fa-a4e2-a673e8ffa3a7",
@@ -63,7 +66,8 @@
       "cover": "media/9ff6b40c9b1726693ee2c0ca90eaa14efbac047b4497d038c9d311dcf7e7a0e6.jpg",
       "showcase": "",
       "order": 3,
-      "published": true
+      "published": true,
+      "seriesId": "mofulink-mini"
     },
     {
       "id": "role-b030a9fe-c038-4ff0-b393-289c249ddfcb",
@@ -79,7 +83,8 @@
       "cover": "media/463c95be96a6da848eccfceb69b2db1117f7138d99bc939fed2e2b398b940319.jpg",
       "showcase": "",
       "order": 4,
-      "published": true
+      "published": true,
+      "seriesId": "mofulink-mini"
     },
     {
       "id": "role-317de584-2119-4217-81dc-69205d06cf0b",
@@ -95,7 +100,8 @@
       "cover": "media/b7d9f683e18b9f604eac99793a64d6e00ce7775decd594828194c5f509ecce0d.jpg",
       "showcase": "",
       "order": 5,
-      "published": true
+      "published": true,
+      "seriesId": "mofulink-mini"
     },
     {
       "id": "role-db3ed520-ff12-4023-93b8-d72412448ac3",
@@ -111,7 +117,8 @@
       "cover": "media/1233d37dce67521b444e00e96792c1cdaa68a9242d606ddd72223847b5941030.jpg",
       "showcase": "",
       "order": 6,
-      "published": true
+      "published": true,
+      "seriesId": "mofulink-mini"
     },
     {
       "id": "role-ace099ad-465a-4d83-a105-8e51b1c5255b",
@@ -127,7 +134,8 @@
       "cover": "media/67bedd851d6272867fa78adafa9b24bc47993b303ec533f211dff53b61c0b7f1.jpg",
       "showcase": "",
       "order": 7,
-      "published": true
+      "published": true,
+      "seriesId": "mofulink-mini"
     },
     {
       "id": "role-4fbe1fb8-5ecf-4831-94c6-a8dd9eb679d7",
@@ -143,7 +151,8 @@
       "cover": "media/5cf178c763e5b89d31aa52a61bd1d067b1a2cb293cd1cc45b027a2fe728ae351.jpg",
       "showcase": "",
       "order": 8,
-      "published": true
+      "published": true,
+      "seriesId": "mofulink-mini"
     },
     {
       "id": "role-7ed9fa85-76ce-449a-96a1-b107a5faca8e",
@@ -159,6 +168,23 @@
       "cover": "media/45a6105d0b0b313f0c2e72839be0a32f383c2ecb2233b6eee4f3d03541701072.jpg",
       "showcase": "",
       "order": 9,
+      "published": true,
+      "seriesId": "mofulink-mini"
+    }
+  ],
+  "series": [
+    {
+      "id": "mofulink-mini",
+      "name": "萌系幻想系列",
+      "englishName": "MofuLink Mini",
+      "order": 0,
+      "published": true
+    },
+    {
+      "id": "mofulink-persona",
+      "name": "個性夥伴系列",
+      "englishName": "MofuLink Persona",
+      "order": 1,
       "published": true
     }
   ]

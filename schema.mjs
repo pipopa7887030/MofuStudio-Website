@@ -101,13 +101,28 @@ export function validateData({ config, characters, changelog, downloads, guide, 
   if (discord && !(discord.hostname === 'discord.gg' && /^\/[\w-]+\/?$/.test(discord.pathname) ||
       ['discord.com','www.discord.com'].includes(discord.hostname) && /^\/invite\/[\w-]+\/?$/.test(discord.pathname))) fail('discordUrl', '需要 Discord 邀請連結');
   for (const key of logoFields) media(config[key], key, refs);
-  root(characters, 'characters', ['characters']);
+  // public-character-series
+  root(characters, 'characters', ['characters', 'series']);
+  const seriesIDs = new Set();
+  if (characters.series !== undefined) {
+    for (const [index, series] of array(characters.series, 'characters.series').entries()) {
+      const path = `characters.series[${index}]`;
+      object(series, path, ['id', 'name', 'englishName', 'order', 'published']);
+      if (typeof series.id !== 'string' || !idPattern.test(series.id) || seriesIDs.has(series.id)) fail(path, '系列 ID 無效或重複');
+      seriesIDs.add(series.id);
+      string(series.name, path + '.name', 120, true);
+      string(series.englishName, path + '.englishName', 120);
+      order(series.order, path);
+      publication(series.published, path + '.published');
+    }
+  }
   const ids = new Set();
   for (const [index, role] of array(characters.characters, 'characters').entries()) {
     const name = `characters[${index}]`;
-    object(role, name, ['id','name','englishName','species','rolePosition','personality','description','color','version','fileSize','downloadUrl','cover','showcase','images','order','published']);
+    object(role, name, ['id','name','englishName','species','rolePosition','personality','description','color','version','fileSize','downloadUrl','cover','showcase','images','order','published','seriesId']);
     if (typeof role.id !== 'string' || !idPattern.test(role.id) || ids.has(role.id)) fail(name, '角色 ID 無效或重複');
     ids.add(role.id);
+    if (role.seriesId !== undefined && !seriesIDs.has(role.seriesId)) fail(name, '角色所屬系列不存在');
     string(role.name, name + '.name', 120, true);
     string(role.species, name + '.species', 120);
     string(role.englishName ?? '', name + '.englishName', 120);

@@ -248,3 +248,18 @@ test('optional MofuKiki showcase does not depend on MofuLink visibility', () => 
   assert.deepEqual(projected.windows, []);
   assert.deepEqual(projected.kikiWindows.map(item=>item.id), ['kiki']);
 });
+
+test('character series accept legacy data and validate referenced IDs', () => {
+  const data = fixture();
+  data.characters.characters = [role];
+  delete data.characters.series;
+  assert.doesNotThrow(() => validateData(data));
+  const classification = {id:'third-series', name:'驗收系列', englishName:'Test series', order:2, published:true};
+  data.characters.series = [classification];
+  data.characters.characters = [{...role, seriesId:classification.id}];
+  assert.doesNotThrow(() => validateData(data));
+  data.characters.series.push({...classification, name:'重複 ID'});
+  assert.throws(() => validateData(data), /系列 ID 無效或重複/);
+  data.characters.series = [];
+  assert.throws(() => validateData(data), /角色所屬系列不存在/);
+});

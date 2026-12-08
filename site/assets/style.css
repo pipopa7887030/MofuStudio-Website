@@ -109,6 +109,8 @@ input, select, textarea { width: 100%; min-width: 0; padding: .65rem .75rem; bor
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 15px; }
 .prompt { resize: vertical; line-height: 1.55; }
 .search-label { max-width: 460px; }
+.character-filters { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.character-filters .search-label { flex: 1 1 240px; min-width: 0; }
 .character-card { --role-color: #bda2d7; min-width: 0; padding: 8px 8px 0; overflow: hidden; border-radius: 12px; border-color: var(--role-color); }
 .character-cover { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; overflow: hidden; border-radius: 10px; background: color-mix(in srgb,var(--role-color) 26%,#fff8fb); border-bottom: 1px solid var(--role-color); }
 .character-cover.placeholder { padding: 12px; overflow-wrap: anywhere; }

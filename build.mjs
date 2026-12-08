@@ -11,7 +11,10 @@ const names = { config: 'site-config', characters: 'characters', changelog: 'cha
 const files = Object.fromEntries(await Promise.all(Object.entries(names).map(async ([key, name]) =>
   [key, JSON.parse(await readFile(join(project, 'data', name + '.json'), 'utf8'))])));
 validateData(files);
-files.characters.characters = files.characters.characters.filter(role => role.published);
+if (files.characters.series) files.characters.series = files.characters.series.filter(series => series.published);
+const publicSeries = new Set(files.characters.series?.map(item => item.id));
+files.characters.characters = files.characters.characters.filter(role =>
+  role.published && (!role.seriesId || publicSeries.has(role.seriesId)));
 files.changelog.releases = files.changelog.releases.filter(release => release.published);
 if (files.downloads.toolkitHidden) files.downloads.toolkit.downloadUrl = '';
 if (files.downloads.toolkits) files.downloads.toolkits = files.downloads.toolkits.filter(item => item.published);
