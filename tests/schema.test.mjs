@@ -204,3 +204,18 @@ test('guide hides entire private categories and individual unpublished lessons w
   assert.deepEqual(result.sections[0].topics.map(row=>row.id), ['visible']);
   assert.ok(!validateData({...fixture(), guide:result}).has(hidden.images[0].image));
 });
+
+test('share settings remain independent and cover references must be local public PNG or JPEG assets', () => {
+  const data = fixture();
+  data.center = {schemaVersion:1, products:[]};
+  const cover = 'media/' + 'd'.repeat(64) + '.png';
+  const shared = {title:'官方網站', description:'分享介紹', brand:'MofuStudio', color:'#f8edf5', cover, width:1200, height:630};
+  data.config.sharePreview = shared;
+  data.center.sharePreview = {...shared, title:'獨立下載中心', cover:'', width:0, height:0};
+  assert.ok(validateData(data).has(cover));
+  assert.equal(publicDownloadCenter(data.center).sharePreview.title, '獨立下載中心');
+  data.config.sharePreview = {...shared, cover:'https://drive.google.com/file/d/EXAMPLE/view'};
+  assert.throws(() => validateData(data), /圖片路徑無效/);
+  data.config.sharePreview = {...shared, width:0};
+  assert.throws(() => validateData(data), /尺寸/);
+});

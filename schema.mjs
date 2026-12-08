@@ -34,7 +34,7 @@ function version(value, path, required = false) {
 function https(value, path) {
   if (value === '') return null;
   let parsed;
-  try { if (typeof value === 'string' && value.length <= 2048 && value.trim() === value) parsed = new URL(value); } catch {}
+  try { if (typeof value === 'string' && value.startsWith('https://') && value.length <= 2048 && !/[\\\s]/.test(value) && value.trim() === value) parsed = new URL(value); } catch {}
   if (!parsed || parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port) fail(path, '需要公開 HTTPS 連結');
   return parsed;
 }
@@ -50,9 +50,15 @@ function downloadURL(value, path, repository) {
   const url = https(value, path);
   if (!url) return;
   if (url.hostname === 'drive.google.com') return drive(value, path, true);
-  if (url.hostname === 'github.com' && (url.search || url.hash ||
-      !new RegExp('^/pipopa7887030/' + repository + '/releases/download/[^/]+/[^/]+$').test(url.pathname))) {
-    fail(path, '需要指定儲存庫的 GitHub Releases 直接下載連結');
+  if (url.hostname === 'github.com') {
+    const parts = url.pathname.split('/');
+    const match = parts.length === 7 && parts[1] === 'pipopa7887030' && parts[2] === repository &&
+      parts[3] === 'releases' && parts[4] === 'download';
+    let asset = false;
+    try {
+      asset = parts.slice(5).every(part => /^[^/\\\u0000-\u001f\u007f]+$/.test(decodeURIComponent(part)));
+    } catch {}
+    if (!match || !asset || url.search || url.hash) fail(path, '需要指定儲存庫的 GitHub Releases 直接下載連結');
   }
 }
 function media(value, path, refs) {
@@ -66,11 +72,26 @@ function root(value, name, key) {
   if (value.schemaVersion !== 1) fail(name, '不支援的資料版本');
 }
 
+// public-share-preview
+function validateSharePreview(value, path, refs) {
+  if (value === undefined) return;
+  object(value, path, ['title','description','brand','color','cover','width','height']);
+  string(value.title, path + '.title', 160, true);
+  string(value.description, path + '.description', 500, true);
+  string(value.brand, path + '.brand', 120, true);
+  if (typeof value.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(value.color)) fail(path, '需要六位 HEX 色碼');
+  media(value.cover, path + '.cover', refs);
+  if (value.cover ? !/\.(png|jpg)$/.test(value.cover) ||
+      ![value.width,value.height].every(size => Number.isInteger(size) && size > 0 && size <= 8192)
+      : value.width !== 0 || value.height !== 0) fail(path, '分享封面格式或尺寸無效');
+}
+
 export function validateData({ config, characters, changelog, downloads, guide, ai, center, experience }) {
   const refs = new Set();
   const logoFields = ['studioLogo','linkLogo','kikiLogo','linkHero'];
-  root(config, 'site-config', ['siteUrl', 'discordUrl', 'appearance', ...logoFields]);
+  root(config, 'site-config', ['siteUrl', 'discordUrl', 'appearance', 'sharePreview', ...logoFields]);
   validateAppearance(config.appearance);
+  validateSharePreview(config.sharePreview, 'site-config.sharePreview', refs);
   const site = https(config.siteUrl, 'siteUrl');
   if (site?.search || site?.hash) fail('siteUrl', '網站網址不可含查詢參數或錨點');
   const discord = https(config.discordUrl, 'discordUrl');
@@ -232,7 +253,8 @@ function validateAI(ai, refs) {
 
 // public-download-center
 function validateDownloadCenter(center, config, refs) {
-  root(center, 'download-center', ['products']);
+  root(center, 'download-center', ['products','sharePreview']);
+  validateSharePreview(center.sharePreview, 'download-center.sharePreview', refs);
   const products = new Set();
   for (const product of array(center.products, 'download-center.products')) {
     const name = 'download-center.product';
@@ -290,7 +312,7 @@ function validateDownloadCenter(center, config, refs) {
 }
 
 export function publicDownloadCenter(center) {
-  return {schemaVersion: 1, products: center.products.filter(product => product.published).map(product => {
+  return {schemaVersion: 1, ...(center.sharePreview && {sharePreview: center.sharePreview}), products: center.products.filter(product => product.published).map(product => {
     const releases = product.status === 'released' ? product.releases.filter(release => release.published).map(release => ({
       ...release, installer: release.installer?.published ? release.installer : null,
       portable: release.portable?.published ? release.portable : null

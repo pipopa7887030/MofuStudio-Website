@@ -10,6 +10,10 @@
 | `downloads.json` | `toolkit` 包含 `name`、`version`、`date`、`description`、`downloadUrl`。 |
 | `guide.json` | `sections` 為有序陣列，各項有 `title` 和 `paragraphs` 字串陣列。 |
 
+## 社群分享預覽設定
+
+`site-config.json` 與 `download-center.json` 分別接受可省略的 `sharePreview`。欄位為 `title`、`description`、`brand`、`color`（六位 HEX）、`cover`（PNG 或 JPEG 的雜湊素材路徑）、`width` 和 `height`（實際像素）。尚未提供封面時，`cover` 為空字串、寬高為 0，HTML 省略圖片相關 Meta。建置會驗證圖檔的雜湊和尺寸，並以正式 Pages 網址組合公開 HTTPS 圖片網址。分享設定放在對應的資料檔，兩站發布可以分開處理。
+
 ## 網站外觀
 
 `site-config.json` 可加入 `appearance`。三個網站共用以下設定。未填寫時沿用清松手寫體 3 號、自動字重、原字距及原字級。

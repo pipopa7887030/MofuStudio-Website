@@ -1,5 +1,9 @@
 # 開發變更紀錄
 
+## 社群分享預覽設定
+
+- 靜態建置產生官網和獨立下載中心各自的 Open Graph、Twitter Card 及 theme-color，並核對封面素材和實際尺寸。
+
 ## GitHub Releases 下載整合
 
 - 角色與工具包支援 GitHub Releases 資產直連及既有備用網址。下載位置沿用原頁面。

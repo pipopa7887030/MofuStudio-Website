@@ -1,8 +1,9 @@
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { resolve, join } from 'node:path';
+import { resolve, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publicDownloadCenter, publicExperience, publicGuide, readMedia, validateData } from './schema.mjs';
+import { withShareMetadata, verifyShareCover } from './share-preview.mjs';
 import { activeFontAssets } from './site/assets/appearance.js';
 
 const project = fileURLToPath(new URL('./', import.meta.url));
@@ -69,6 +70,16 @@ try {
     const directory = join(out, 'mofulink', 'characters', role.id);
     await mkdir(directory, { recursive: true });
     await writeFile(join(directory, 'index.html'), template);
+  }
+  for (const share of [files.config.sharePreview, files.center.sharePreview]) {
+    if (share?.cover) verifyShareCover(share, await readFile(join(out, share.cover)));
+  }
+  for (const entry of await readdir(out, {recursive: true, withFileTypes: true})) {
+    if (!entry.isFile() || entry.name !== 'index.html') continue;
+    const file = join(entry.parentPath, entry.name);
+    const route = relative(out, entry.parentPath).split(sep).filter(Boolean).join('/');
+    const share = route === 'download' ? files.center.sharePreview : files.config.sharePreview;
+    await writeFile(file, withShareMetadata(await readFile(file, 'utf8'), route ? route + '/' : '', share));
   }
   await writeFile(join(out, '.nojekyll'), '');
   console.log(`Built ${files.characters.characters.length} character pages in dist/`);
