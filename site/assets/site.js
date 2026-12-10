@@ -353,7 +353,7 @@ async function characterDetail() {
     artArea = el('div', 'profile-art', zoom, dialog);
   }
 
-  const fields = [['種族', role.species], ['角色定位', role.rolePosition], ['性格', role.personality]];
+  const fields = [['種族', role.species], ['性格', role.personality]];
   const metadata = [role.version && `版本 ${role.version}`, role.fileSize && readableBytes(role.fileSize)].filter(Boolean).join(' • ');
   const details = el('div', 'profile-content',
     el('h1', '', role.name),
