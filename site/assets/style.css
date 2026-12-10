@@ -144,6 +144,9 @@ input, select, textarea { width: 100%; min-width: 0; padding: .65rem .75rem; bor
 .full-image { max-height: 81vh; width: auto; margin: 8px auto; object-fit: contain; }
 .detail-download { display: grid; justify-items: start; gap: .3em; }
 .profile-download { width: min(100%, 218px); min-height: 45px; }
+.download-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .8rem; max-width: 100%; }
+.detail-download .download-actions { justify-self: stretch; min-width: 0; }
+.download-backup { font-size: .82rem; color: var(--muted); }
 
 .accordion { margin-bottom: 12px; }
 .accordion summary { padding: 17px 21px; cursor: pointer; font-weight: var(--display-weight, 700); }

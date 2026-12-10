@@ -16,7 +16,10 @@ const publicSeries = new Set(files.characters.series?.map(item => item.id));
 files.characters.characters = files.characters.characters.filter(role =>
   role.published && (!role.seriesId || publicSeries.has(role.seriesId)));
 files.changelog.releases = files.changelog.releases.filter(release => release.published);
-if (files.downloads.toolkitHidden) files.downloads.toolkit.downloadUrl = '';
+if (files.downloads.toolkitHidden) {
+  files.downloads.toolkit.downloadUrl = '';
+  delete files.downloads.toolkit.googleDriveUrl;
+}
 if (files.downloads.toolkits) files.downloads.toolkits = files.downloads.toolkits.filter(item => item.published);
 files.ai.features = files.ai.features.filter(feature => feature.published && !feature.draft);
 files.center = publicDownloadCenter(files.center);

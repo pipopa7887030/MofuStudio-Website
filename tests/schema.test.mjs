@@ -34,6 +34,27 @@ test('release links point to assets in the corresponding public repository', () 
   data.characters.characters[0].downloadUrl = endpoint + 'MofuLink-Toolkit/releases/download/test-v1/role.zip';
   assert.throws(() => validateData(data), /指定儲存庫/);
 });
+test('optional Drive fallback is independent of GitHub, including per-version and private assets', () => {
+  const data = fixture();
+  const drive = 'https://drive.google.com/file/d/fallback_asset/view';
+  data.characters.characters = [{...role, downloadUrl:'', googleDriveUrl:drive}];
+  data.downloads.toolkit = {...data.downloads.toolkit, version:'1.0', date:'2026-12-10', googleDriveUrl:drive};
+  data.center = JSON.parse(readFileSync(new URL('../data/download-center.json', import.meta.url), 'utf8'));
+  const version = data.center.products[0].releases[0];
+  version.installer.googleDriveUrl = drive;
+  version.portable = {...version.portable, url:'', googleDriveUrl:drive, published:false};
+  assert.doesNotThrow(() => validateData(data));
+  const result = publicDownloadCenter(data.center).products[0].releases[0];
+  assert.equal(result.installer.googleDriveUrl, drive);
+  assert.equal(result.portable, null);
+  data.characters.characters[0].googleDriveUrl = 'https://drive.google.com/drive/folders/invalid';
+  assert.throws(() => validateData(data), /Drive/);
+  data.characters.characters[0].googleDriveUrl = drive;
+  version.installer.url = '';
+  assert.doesNotThrow(() => validateData(data));
+  version.installer.googleDriveUrl = '';
+  assert.throws(() => validateData(data), /下載網址須為 HTTPS/);
+});
 test('public AI records validate their text and icon; private drafts do not expose icon refs', () => {
   const data = fixture();
   const seed = JSON.parse(readFileSync(new URL('../data/ai-features.json', import.meta.url), 'utf8'));

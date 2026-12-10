@@ -10,6 +10,12 @@
 | `downloads.json` | `toolkit` 包含 `name`、`version`、`date`、`description`、`downloadUrl`。 |
 | `guide.json` | `sections` 為有序陣列，各項有 `title` 和 `paragraphs` 字串陣列。 |
 
+## 主要與備用下載網址
+
+- 角色、Character Studio 和其他工具包沿用 `downloadUrl`。可加 `googleDriveUrl`。舊資料將 Drive 網址放在 `downloadUrl` 時，按鈕仍可正常下載。
+- 獨立下載中心每個版本的 `installer` 和 `portable` 物件各用 `url` 及選填的 `googleDriveUrl`。每個欄位可個別留空，公開的下載檔必須至少有一個有效網址。
+- `googleDriveUrl` 須為 HTTPS 的 Google Drive 個別檔案分享連結。只有備用連結時，原本的下載按鈕使用該網址。下載中心以預設收合的小字區塊呈現備用下載。隱藏工具包、未發布版本及未公開下載檔的備用網址不進入建置成品。
+
 ## 社群分享預覽設定
 
 `site-config.json` 與 `download-center.json` 分別接受可省略的 `sharePreview`。欄位為 `title`、`description`、`brand`、`color`（六位 HEX）、`cover`（PNG 或 JPEG 的雜湊素材路徑）、`width` 和 `height`（實際像素），以及可省略的 `favicon`（圖片素材路徑）。分頁圖示預設採用官網的 MofuStudio LOGO 或下載中心的 MofuLink LOGO。尚未提供封面時，`cover` 為空字串、寬高為 0，HTML 省略圖片相關 Meta。建置會驗證圖檔的雜湊和尺寸，並以正式 Pages 網址組合公開 HTTPS 圖片網址。分享設定放在對應的資料檔，兩站發布可以分開處理。

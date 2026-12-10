@@ -46,6 +46,10 @@ function drive(value, path, required = false) {
   if (parsed?.hostname !== 'drive.google.com' || (!isFile && !isDirect)) fail(path, '需要 Google Drive 個別檔案分享連結');
 }
 // public-release-downloads
+// public-dual-download-links
+function optionalDrive(value, path) {
+  if (value !== undefined) drive(value, path);
+}
 function downloadURL(value, path, repository) {
   const url = https(value, path);
   if (!url) return;
@@ -119,7 +123,7 @@ export function validateData({ config, characters, changelog, downloads, guide, 
   const ids = new Set();
   for (const [index, role] of array(characters.characters, 'characters').entries()) {
     const name = `characters[${index}]`;
-    object(role, name, ['id','name','englishName','species','rolePosition','personality','description','color','version','fileSize','downloadUrl','cover','showcase','images','order','published','seriesId']);
+    object(role, name, ['id','name','englishName','species','rolePosition','personality','description','color','version','fileSize','downloadUrl','googleDriveUrl','cover','showcase','images','order','published','seriesId']);
     if (typeof role.id !== 'string' || !idPattern.test(role.id) || ids.has(role.id)) fail(name, '角色 ID 無效或重複');
     ids.add(role.id);
     if (role.seriesId !== undefined && !seriesIDs.has(role.seriesId)) fail(name, '角色所屬系列不存在');
@@ -136,6 +140,7 @@ export function validateData({ config, characters, changelog, downloads, guide, 
     if (!Number.isSafeInteger(role.order) || role.order < 0) fail(name, '排序無效');
     publication(role.published, name + '.published');
     downloadURL(role.downloadUrl, name + '.downloadUrl', 'MofuLink-Characters');
+    optionalDrive(role.googleDriveUrl, name + '.googleDriveUrl');
     media(role.cover, name + '.cover', refs);
     media(role.showcase ?? '', name + '.showcase', refs);
     pictures(role.images, name + '.images', refs);
@@ -158,12 +163,13 @@ export function validateData({ config, characters, changelog, downloads, guide, 
   root(downloads, 'downloads', ['toolkit','toolkitHidden','toolkits']);
   if (downloads.toolkitHidden !== undefined) publication(downloads.toolkitHidden, 'toolkitHidden');
   const checkToolkit = (kit, extra = []) => {
-    object(kit, 'toolkit', ['name','version','date','description','downloadUrl',...extra]);
+    object(kit, 'toolkit', ['name','version','date','description','downloadUrl','googleDriveUrl',...extra]);
     string(kit.name, 'toolkit.name', 120, kit.published !== false);
-    version(kit.version, 'toolkit.version', !!kit.downloadUrl);
-    date(kit.date, 'toolkit.date', !!kit.downloadUrl);
+    version(kit.version, 'toolkit.version', !!(kit.downloadUrl || kit.googleDriveUrl));
+    date(kit.date, 'toolkit.date', !!(kit.downloadUrl || kit.googleDriveUrl));
     string(kit.description, 'toolkit.description', 2000);
     downloadURL(kit.downloadUrl, 'toolkit.downloadUrl', 'MofuLink-Toolkit');
+    optionalDrive(kit.googleDriveUrl, 'toolkit.googleDriveUrl');
   };
   checkToolkit(downloads.toolkit);
   const toolkitIDs = new Set(['character-studio']);
@@ -312,13 +318,12 @@ function validateDownloadCenter(center, config, refs) {
       let assetCount = 0;
       for (const asset of [item.installer,item.portable]) {
         if (asset === null) continue;
-        object(asset, release, ['url','published','size']);
+        object(asset, release, ['url','googleDriveUrl','published','size']);
         publication(asset.published, release);
         const publicAsset = publicRelease && asset.published;
-        if (publicAsset || asset.url !== '') {
-          if (typeof asset.url !== 'string' || !asset.url.startsWith('https://') || /[\\\s]/.test(asset.url)) fail(release, '下載網址須為 HTTPS');
-          downloadURL(asset.url, release, 'MofuLink-Download');
-        }
+        downloadURL(asset.url, release + '.url', 'MofuLink-Download');
+        optionalDrive(asset.googleDriveUrl, release + '.googleDriveUrl');
+        if (publicAsset && !asset.url && !asset.googleDriveUrl) fail(release, '下載網址須為 HTTPS');
         string(asset.size, release + '.size', 80, publicAsset && !legacy);
         if (publicAsset) assetCount++;
       }

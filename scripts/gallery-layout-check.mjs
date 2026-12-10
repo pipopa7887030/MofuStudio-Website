@@ -45,7 +45,7 @@ try {
   const page=await browser.newPage();
   page.setDefaultTimeout(15000);
   let visibleRoles = roles;
-  await page.route('**/data/characters.json', route => route.fulfill({json:{schemaVersion:1, characters:visibleRoles}}));
+  await page.route(url=>url.pathname.endsWith('/data/characters.json'), route => route.fulfill({json:{schemaVersion:1, characters:visibleRoles}}));
   for(const [width,height,columns] of [[1440,1050,4],[1024,960,4],[820,1024,3],[650,960,2],[480,900,2],[390,844,1]]){
     await page.setViewportSize({width,height});
     let reference;

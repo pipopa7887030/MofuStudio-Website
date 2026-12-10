@@ -264,7 +264,15 @@ function downloadHref(value) {
   const href = safeHttps(value);
   return href && new URL(href).hostname === 'drive.google.com' ? drive(href) : href;
 }
-const downloadRole = (role, style, label = '下載角色 ZIP') => external(label, downloadHref(role.downloadUrl), style);
+const downloadRole = (role, style, label = '下載角色 ZIP') => external(label, downloadHref(role.downloadUrl) || downloadHref(role.googleDriveUrl), style);
+function downloadActions(item, label, style) {
+  const primary = downloadHref(item.downloadUrl);
+  const backup = downloadHref(item.googleDriveUrl);
+  return el('div', 'download-actions',
+    external(label, primary || backup, style),
+    primary && backup && primary !== backup
+      ? external('備用下載（Google Drive）', backup, 'download-backup') : null);
+}
 async function characterPage() {
   const { characters, series } = await data('characters', new URL(import.meta.url).search);
   const byOrder = (a, b) => a.order - b.order || a.id.localeCompare(b.id);
@@ -357,7 +365,7 @@ async function characterDetail() {
   details.setAttribute('role', 'region');
   details.setAttribute('aria-label', '角色資料');
   main.append(back, el('div', 'character-profile', artArea, el('div', 'profile-info', details,
-    el('div', 'detail-download', metadata && el('span', 'muted', metadata), downloadRole(role, 'button ghost profile-download')))));
+    el('div', 'detail-download', metadata && el('span', 'muted', metadata), downloadActions(role, '下載角色 ZIP', 'button profile-download')))));
 }
 function readableBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -424,11 +432,9 @@ async function studio() {
     el('div', 'fields', ...fields.map(([, , label]) => label)), el('label', '', '指令預覽', preview),
     el('div', 'actions', copy, external('開啟 ChatGPT', 'https://chatgpt.com/', 'button ghost'), feedback)));
   for (const kit of [...(toolkitHidden ? [] : [toolkit]), ...toolkits.filter(item => item.published)]) {
-    const href = downloadHref(kit.downloadUrl);
-    const label = href && new URL(href).hostname === 'drive.google.com' ? 'Google Drive 下載' : '下載工具包';
     main.append(el('section', 'panel', el('h2', '', kit.name),
       el('p', 'muted', [kit.version && `版本 ${kit.version}`, kit.date && `更新日期 ${kit.date}`].filter(Boolean).join(' • ')),
-      el('p', '', kit.description), external(label, href, 'button')));
+      el('p', '', kit.description), downloadActions(kit, '下載工具包', 'button')));
   }
 }
 async function guide() {
