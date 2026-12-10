@@ -11,58 +11,58 @@
     "reactions": [
       {
         "id": "happy",
-        "target": "head",
         "image": "media/2fcb350c9d3c40733e8ac3cba2bc28136f4cd62afb4bb461c1d22cf1499c3b1a.png",
+        "order": 0,
+        "enabled": true,
+        "target": "head",
         "lines": [
           "嘿嘿，摸摸頭！",
           "好舒服呀。"
-        ],
-        "order": 0,
-        "enabled": true
+        ]
       },
       {
         "id": "shy",
-        "target": "head",
         "image": "media/e769d61373a3a871aed9246dd4d6c2b9de530b54ab82b4628ce1e3913bb10bce.png",
+        "order": 1,
+        "enabled": true,
+        "target": "head",
         "lines": [
           "欸嘿，有點害羞呢。",
           "頭髮會亂掉啦。"
-        ],
-        "order": 1,
-        "enabled": true
+        ]
       },
       {
         "id": "surprised",
-        "target": "body",
         "image": "media/71d1cbb077d3cca1df6518b38311a5f30f3bf202474f16df2e687542903b3313.png",
+        "order": 2,
+        "enabled": true,
+        "target": "body",
         "lines": [
           "欸？怎麼啦？",
           "咦，被戳到了。"
-        ],
-        "order": 2,
-        "enabled": true
+        ]
       },
       {
         "id": "pout",
-        "target": "body",
         "image": "media/395f7e06f71fa761bf0d067164b65d03d2d133156192e71de49d2c4ae9ef0755.png",
+        "order": 3,
+        "enabled": true,
+        "target": "body",
         "lines": [
           "唔，癢癢的。",
           "怎麼一直戳呀？"
-        ],
-        "order": 3,
-        "enabled": true
+        ]
       }
     ]
   },
   "windows": [
     {
       "id": "desktop-pet",
-      "title": "桌面陪伴與專屬對話",
-      "description": "小紫音的立繪會在桌面陪伴你。點擊角色會換表情，你也可以開啟角色專屬的櫻花對話框。",
       "image": "media/0648aafb57e52db0335feebb9f1f30898767b5f6e70e8b3f088bdb9be6c238a0.png",
       "order": 0,
       "enabled": true,
+      "title": "桌面陪伴與專屬對話",
+      "description": "小紫音的立繪會在桌面陪伴你。點擊角色會換表情，你也可以開啟角色專屬的櫻花對話框。",
       "highlights": [
         "桌寵模式、固定立繪與專屬台詞",
         "頭部及身體互動"
@@ -76,19 +76,19 @@
     },
     {
       "id": "ai",
-      "title": "AI 智慧輔助視窗",
-      "description": "查看簡短建議，或展開詳細教學了解判斷理由。",
       "image": "",
       "order": 2,
-      "enabled": true
+      "enabled": true,
+      "title": "AI 智慧輔助視窗",
+      "description": "查看簡短建議，或展開詳細教學了解判斷理由。"
     },
     {
       "id": "manager",
-      "title": "主程式管理視窗",
-      "description": "管理 MofuLink 功能及切換目前使用的角色。",
       "image": "media/1b6327893d68465823ea28215c8b79d6e12bde16f54328a5eaff6d4f0cebefd6.png",
       "order": 3,
       "enabled": true,
+      "title": "主程式管理視窗",
+      "description": "管理 MofuLink 功能及切換目前使用的角色。",
       "highlights": [
         "角色圖鑑與切換",
         "匯入角色資料夾、ZIP 或相容壓縮檔"
@@ -96,11 +96,11 @@
     },
     {
       "id": "appearance",
-      "title": "個人化設定",
-      "description": "調整角色及對話框的大小、文字顏色與顯示速度。",
       "image": "media/f421f03e79a92d16aae7e294a60b58886ce1a1996b1f04d9ee832b5450b48dee.png",
       "order": 4,
       "enabled": true,
+      "title": "個人化設定",
+      "description": "調整角色及對話框的大小、文字顏色與顯示速度。",
       "highlights": [
         "角色與對話框大小",
         "文字顏色及顯示速度"
