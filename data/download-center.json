@@ -21,11 +21,13 @@
           ],
           "installer": {
             "url": "https://github.com/pipopa7887030/MofuLink-Download/releases/download/program-8-mofulink-1.0/installer-d3f2f95cdf0a4a03-MofuLink-Windows-x64-Setup.exe",
+            "googleDriveUrl": "https://drive.google.com/file/d/1T2XPrPAss0yFLte9Vh0ua0HsEN7MgxcM/view?usp=drivesdk",
             "published": true,
             "size": "203.7 MiB"
           },
           "portable": {
             "url": "https://github.com/pipopa7887030/MofuLink-Download/releases/download/program-8-mofulink-1.0/portable-a0c172216bee76f7-MofuLink-Windows-x64-Portable.zip",
+            "googleDriveUrl": "https://drive.google.com/file/d/1sUHwEP9ccepFO9dyFxE4O7oAQSDguwk7/view?usp=drivesdk",
             "published": true,
             "size": "225.1 MiB"
           }
